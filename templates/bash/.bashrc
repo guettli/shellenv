@@ -15,7 +15,6 @@ pathadd() {
     *) PATH="$1:$PATH" ;;
     esac
 }
-pathadd "$HOME/go/bin"
 pathadd "$HOME/bin"
 pathadd "$HOME/.local/share/mise/shims"
 pathadd "$HOME/.local/bin"
@@ -79,19 +78,13 @@ if [[ $- == *i* ]]; then
             atuin-bind -m vi-insert '\C-r' atuin-search-viins
         fi
 
-        # Previews for `**<TAB>` completion
+        # Previews for `**<TAB>` completion: directories for cd, else files.
         _fzf_comprun() {
             local command=$1
             shift
 
             case "$command" in
-                cd) if command -v eza >/dev/null; then
-                        fzf --preview 'eza --tree --color=always {} | head -200' "$@"
-                    else
-                        fzf --preview 'ls -la {}' "$@"
-                    fi ;;
-                export | unset) fzf --preview "eval 'echo \$'{}" "$@" ;;
-                ssh) fzf --preview 'dig {}' "$@" ;;
+                cd) fzf --preview 'ls -la {}' "$@" ;;
                 *) fzf --preview 'bat -n --color=always {}' "$@" ;;
             esac
         }

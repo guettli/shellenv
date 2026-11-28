@@ -4,7 +4,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -478,7 +477,7 @@ eza = { version = "0.23.5", os = ["linux"] }
 	}
 }
 
-// The embedded template on macOS: everything except eza, which would need cargo.
+// The embedded template has no OS-specific tools: macOS gets the same set.
 func TestBaseToolsMacOS(t *testing.T) {
 	data, err := templatesFS.ReadFile("templates/mise/shellenv.toml")
 	if err != nil {
@@ -489,7 +488,7 @@ func TestBaseToolsMacOS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(mac) != len(linux)-1 || slices.ContainsFunc(mac, func(m miseTool) bool { return m.Name == "eza" }) {
+	if len(mac) != len(linux) {
 		t.Errorf("macOS tools: %v", mac)
 	}
 }

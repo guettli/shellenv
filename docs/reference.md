@@ -24,6 +24,9 @@ these files:
 | `~/.gitconfig` | Your git settings. They win over the managed ones |
 | `~/.config/mise/config.toml` | Your own tools (`mise use -g <tool>`) |
 
+Need more on your `PATH`, for example `~/go/bin` for `go install`? Add
+`export PATH="$HOME/go/bin:$PATH"` to `~/.bashrc.local`.
+
 Installers like conda or sdkman append lines to `~/.bashrc`. The next `apply` moves those lines
 to `~/.bashrc.local`, so they keep working.
 
@@ -44,12 +47,12 @@ ones.
 | [zoxide](https://github.com/ajeetdsouza/zoxide) | `z <dir>`: jump to directories |
 | [micro](https://micro-editor.github.io/) | Simple terminal editor, the default `$EDITOR` (in VS Code's terminal: VS Code) |
 | [bat](https://github.com/sharkdp/bat) | `cat` with colors |
-| [eza](https://eza.rocks/) | `ls` with colors and `--tree` (Linux only) |
 | [ripgrep](https://github.com/BurntSushi/ripgrep) | `rg`: search text |
 | [fd](https://github.com/sharkdp/fd) | Find files |
 | [tealdeer](https://github.com/tealdeer-rs/tealdeer) | `tldr <command>`: short examples |
 | [prek](https://prek.j178.dev/) | Runs the git hooks of a repository |
 | [betterleaks](https://github.com/betterleaks/betterleaks) | Finds secrets before you commit them |
+| [gh](https://cli.github.com/) | The GitHub CLI: [log in](git.md#github-login), pull requests, CI status |
 | [tmux](https://github.com/tmux/tmux/wiki) | Keeps programs running after you close the terminal |
 
 If `kubectl` is installed (shellenv does not install it), `apply` caches its completion, so

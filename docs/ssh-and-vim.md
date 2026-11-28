@@ -32,6 +32,40 @@ Host web01
 
 Now `ssh web01` is enough. `scp`, `rsync`, git, VS Code and Ansible use the same names.
 
+**Type the passphrase once, not every time.** Add this at the top of `~/.ssh/config`:
+
+```text
+Host *
+    AddKeysToAgent yes
+```
+
+Then the ssh agent keeps the unlocked key after the first use. Linux desktops start an agent
+for you. On WSL and on servers there is often none, and ssh keeps asking. Then add this to
+`~/.bashrc.local`: it starts one agent and every terminal uses it.
+
+```bash
+# One ssh agent for all terminals
+ssh-add -l >/dev/null 2>&1
+if [ $? -eq 2 ]; then   # 2: no agent reachable
+    export SSH_AUTH_SOCK="$HOME/.ssh/agent.sock"
+    ssh-add -l >/dev/null 2>&1
+    if [ $? -eq 2 ]; then
+        rm -f "$SSH_AUTH_SOCK"
+        eval "$(ssh-agent -a "$SSH_AUTH_SOCK")" >/dev/null
+    fi
+fi
+```
+
+**On the server, read before you think:**
+
+```bash
+systemctl status nginx            # is the service running? the last log lines
+journalctl -u nginx -f            # follow its log (Ctrl-C stops)
+sudo tail -f /var/log/nginx/error.log   # follow a log file
+df -h                             # free disk space
+free -h                           # free memory
+```
+
 See the [OpenSSH manual](https://www.openssh.com/manual.html) for more, or ask your favorite AI
 tool.
 

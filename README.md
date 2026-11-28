@@ -17,7 +17,7 @@ Then open a new terminal and run `shellenv tips` and `shellenv doctor`.
 You get [Starship](https://starship.rs/) (prompt), [Atuin](https://atuin.sh/) (Ctrl-R),
 [fzf](https://github.com/junegunn/fzf), [zoxide](https://github.com/ajeetdsouza/zoxide),
 [ripgrep](https://github.com/BurntSushi/ripgrep), [fd](https://github.com/sharkdp/fd),
-[bat](https://github.com/sharkdp/bat), [eza](https://github.com/eza-community/eza),
+[bat](https://github.com/sharkdp/bat), [gh](https://cli.github.com/),
 [micro](https://micro-editor.github.io/), [tealdeer](https://github.com/tealdeer-rs/tealdeer),
 [tmux](https://github.com/tmux/tmux), [prek](https://prek.j178.dev) and
 [betterleaks](https://github.com/betterleaks/betterleaks), all installed and pinned with

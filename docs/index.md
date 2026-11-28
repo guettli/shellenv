@@ -27,7 +27,7 @@ shellenv changes only your user account. It needs no root and no `sudo`. You can
 
 ## Install
 
-On Windows, set up [WSL](setup.md) first. Then, in your Linux terminal:
+First read [Setup](setup.md): install VS Code, and on Windows WSL. Then, in your terminal:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/guettli/shellenv/main/install.sh | sh

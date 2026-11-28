@@ -35,25 +35,22 @@ commit and push buttons. Use what you like. Both work on the same repository.
     Every commit shows `Committing as: <email>` (in the editor, or in the terminal with
     `-m`), so you see which email it uses.
 
-## Log in to GitHub { #github-login }
+## Git forges { #forges }
 
-GitHub must know you before you can clone private repositories or push. shellenv installs
-[gh](https://cli.github.com/), the GitHub CLI. Log in once:
+Your repositories live on a server with a web interface for pull requests, reviews and CI. The
+umbrella term is **git forge** (or git hosting platform). There are many:
 
-```bash
-gh auth login
-```
+| Forge | Note |
+| --- | --- |
+| [GitHub](https://github.com/) | The biggest. These docs use it as the example. CLI: [`gh`](https://cli.github.com/), installed by shellenv |
+| [GitLab](https://about.gitlab.com/) | Cloud or self-hosted. Pull requests are called *merge requests*. CLI: [`glab`](https://gitlab.com/gitlab-org/cli) |
+| [Bitbucket](https://bitbucket.org/) | From Atlassian, fits Jira and Confluence |
+| [Azure DevOps](https://azure.microsoft.com/products/devops/repos) | From Microsoft, often in Windows companies |
+| [Gitea](https://about.gitea.com/) | Small and easy to host yourself |
+| [Forgejo](https://forgejo.org/) | Community fork of Gitea. Runs [Codeberg](https://codeberg.org/) |
 
-Choose **SSH**. gh offers to upload your public key (`~/.ssh/id_ed25519.pub`, see
-[ssh](ssh-and-vim.md#ssh)) to your GitHub account, or to create one. Say yes.
-
-If your company uses single sign-on, the key also needs access to the organization: on GitHub,
-go to Settings, **SSH and GPG keys**, and click **Configure SSO** next to the key. Without that,
-`git push` is refused, and the error shows the link.
-
-gh does more: `gh pr create`, `gh pr checks` (is [CI](checks.md#ci) green?), `gh repo clone`.
-
-See the [gh manual](https://cli.github.com/manual/) for more, or ask your favorite AI tool.
+They all speak git. Clone, branch, commit and push work the same everywhere. Only the web
+interface and the CI configuration differ.
 
 ## Your prompt
 

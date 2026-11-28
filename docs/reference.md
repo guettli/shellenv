@@ -52,7 +52,7 @@ ones.
 | [tealdeer](https://github.com/tealdeer-rs/tealdeer) | `tldr <command>`: short examples |
 | [prek](https://prek.j178.dev/) | Runs the git hooks of a repository |
 | [betterleaks](https://github.com/betterleaks/betterleaks) | Finds secrets before you commit them |
-| [gh](https://cli.github.com/) | The GitHub CLI: [log in](git.md#github-login), pull requests, CI status |
+| [gh](https://cli.github.com/) | The GitHub CLI: pull requests, CI status, see [forges](git.md#forges) |
 | [tmux](https://github.com/tmux/tmux/wiki) | Keeps programs running after you close the terminal |
 
 If `kubectl` is installed (shellenv does not install it), `apply` caches its completion, so

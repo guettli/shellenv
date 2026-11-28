@@ -17,11 +17,14 @@ wrong data:
 
 ```bash
 #!/usr/bin/env bash
+# Bash Strict Mode: https://github.com/guettli/bash-strict-mode
+trap 'echo -e "\n🤷 🚨 🔥 Warning: A command has failed. Exiting the script. Line was ($0:$LINENO): $(sed -n "${LINENO}p" "$0" 2>/dev/null || true) 🔥 🚨 🤷 "; exit 3' ERR
 set -Eeuo pipefail
 ```
 
-See [bash-strict-mode](https://github.com/guettli/bash-strict-mode) for why, and for a good
-error handler. Check your scripts with [shellcheck](https://www.shellcheck.net/).
+`set -Eeuo pipefail` stops the script at the first error, at an unset variable, and at a failed
+command in a pipe. When a command fails, the `trap` prints the line and exits with code 3. See
+[bash-strict-mode](https://github.com/guettli/bash-strict-mode) for why. Check your scripts with [shellcheck](https://www.shellcheck.net/).
 
 ## Ansible
 

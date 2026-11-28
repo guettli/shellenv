@@ -20,3 +20,12 @@
   -webkit-mask-image: var(--md-admonition-icon--shellenv);
   mask-image: var(--md-admonition-icon--shellenv);
 }
+
+/* Previous/next links at the top of the page (overrides/main.html). */
+.md-typeset .top-prev-next {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.75rem;
+  margin-bottom: 1rem;
+}

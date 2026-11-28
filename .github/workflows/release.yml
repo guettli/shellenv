@@ -68,7 +68,7 @@ jobs:
             # Nothing for users changed (docs, site, CI, repo tooling): no
             # release. The very first release has nothing to compare with.
             if [ "$latest" != v0.0.0 ] && ! git diff --name-only "$latest" HEAD |
-              grep -qvE '(^[^/]+\.md$|^docs/|^mkdocs\.yml$|^\.github/|^renovate\.json5$|^mise\.toml$|^prek\.toml$|^\.gitignore$|^LICENSE$|^test/|_test\.go$)'; then
+              grep -qvE '(^[^/]+\.md$|^docs/|^overrides/|^mkdocs\.yml$|^\.github/|^renovate\.json5$|^mise\.toml$|^prek\.toml$|^\.gitignore$|^LICENSE$|^test/|_test\.go$)'; then
               echo "No user-facing change since $latest"
               echo "release=false" >>"$GITHUB_OUTPUT"
               exit 0

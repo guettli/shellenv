@@ -1,4 +1,4 @@
-# Build the docs (docs/, mkdocs.yml) and publish them to GitHub Pages:
+# Build the docs (docs/, overrides/, mkdocs.yml) and publish them to GitHub Pages:
 # https://guettli.github.io/shellenv/
 name: Pages
 
@@ -7,11 +7,13 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "overrides/**"
       - mkdocs.yml
       - .github/workflows/pages.yml
   pull_request:
     paths:
       - "docs/**"
+      - "overrides/**"
       - mkdocs.yml
       - .github/workflows/pages.yml
   workflow_dispatch:

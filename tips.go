@@ -7,7 +7,6 @@ History and navigation
   Ctrl-R          Search all commands you ever typed (Atuin). Type a few
                   letters, Enter runs it, Tab puts it on the command line.
   Up arrow        Previous command, as usual.
-  z <part>        Jump to a directory you used before: "z proj" -> ~/projects
   Tab             Completion menu. Press Tab again to walk through it.
   **<Tab>         Fuzzy search for files: "cat **<Tab>", "cd **<Tab>"
 

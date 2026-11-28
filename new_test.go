@@ -569,5 +569,8 @@ func TestRemoveRetired(t *testing.T) {
 		if !edited && !os.IsNotExist(err) {
 			t.Error("unchanged retired file was not removed")
 		}
+		if _, err := os.Stat(cacheFileFor(c, cacheDir)); !os.IsNotExist(err) {
+			t.Error("cache entry of the retired file was not removed")
+		}
 	}
 }

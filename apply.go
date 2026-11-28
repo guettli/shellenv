@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"flag"
 	"fmt"
 	"io"
@@ -289,15 +290,52 @@ func retiredConfigs(homeDir string) []Config {
 
 func removeRetired(homeDir, cacheDir, command string) error {
 	for _, c := range retiredConfigs(homeDir) {
-		if _, err := os.Stat(cacheFileFor(c, cacheDir)); os.IsNotExist(err) {
-			continue // shellenv never wrote it
+		cacheFile := cacheFileFor(c, cacheDir)
+		cached, err := os.ReadFile(cacheFile)
+		if os.IsNotExist(err) {
+			continue // shellenv never wrote it, or forgot it already
+		} else if err != nil {
+			return err
 		}
+		dest := c.Destination
+		current, err := os.ReadFile(dest)
+		exists := err == nil
+		if err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("%s: %w", tildePath(dest), err)
+		}
+		unchanged := exists && bytes.Equal(current, cached)
+
 		if command != "apply" {
-			fmt.Printf("🗑  would remove %s (no longer used)\n", tildePath(c.Destination))
+			switch {
+			case unchanged:
+				fmt.Printf("🗑  would remove %s (no longer used)\n", tildePath(dest))
+			case exists:
+				fmt.Printf("   would keep %s (edited by hand, no longer used)\n", tildePath(dest))
+			}
 			continue
 		}
-		if err := uninstallFile(c, cacheDir); err != nil {
-			return fmt.Errorf("%s: %w", tildePath(c.Destination), err)
+
+		if unchanged {
+			if err := os.Remove(dest); err != nil {
+				return err
+			}
+			fmt.Printf("🗑  removed %s (no longer used)\n", tildePath(dest))
+			exists = false
+		} else if exists {
+			fmt.Printf("   kept %s (edited by hand, no longer used by shellenv)\n", tildePath(dest))
+		}
+		if !exists {
+			bak := backupPath(cacheDir, dest)
+			if _, err := os.Lstat(bak); err == nil {
+				if err := os.Rename(bak, dest); err != nil {
+					return err
+				}
+				fmt.Printf("↩️  restored %s\n", tildePath(dest))
+			}
+		}
+		// Forget the file, so the next apply does not report it again.
+		if err := os.Remove(cacheFile); err != nil && !os.IsNotExist(err) {
+			return err
 		}
 	}
 	return nil

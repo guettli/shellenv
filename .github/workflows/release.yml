@@ -1,12 +1,12 @@
 name: Release
 
 # Every commit on main that passed CI is released: Renovate's tool bumps (and
-# everything else) reach users only through a release (`dotfiles update`,
-# install.sh, and the sandbox fleet's `go run ...@latest`). The commit gets the
-# next patch version; a v* tag pushed by hand is released as it is.
+# everything else) reach users only through a release (`shellenv update`,
+# install.sh, `go run ...@latest`). The commit gets the next patch version; a
+# v* tag pushed by hand is released as it is.
 #
-# After CI, not next to it: the fleet runs @latest, so a tag must never point
-# at a commit whose CI (e2e on Ubuntu, Fedora and macOS) failed.
+# After CI, not next to it: a tag must never point at a commit whose CI (e2e
+# on Ubuntu, Fedora and macOS) failed.
 #
 # Tag and release happen in this one job: a tag pushed with GITHUB_TOKEN does
 # not trigger other workflows.
@@ -65,9 +65,9 @@ jobs:
               echo "release=false" >>"$GITHUB_OUTPUT"
               exit 0
             fi
-            # Nothing for users changed (docs, CI, Renovate config): no release.
+            # Nothing for users changed (docs, site, CI, Renovate config): no release.
             if ! git diff --name-only "$latest" HEAD |
-              grep -qvE '(^[^/]+\.md$|^\.github/|^renovate\.json5$|^test/|_test\.go$)'; then
+              grep -qvE '(^[^/]+\.md$|^docs/|^mkdocs\.yml$|^\.github/|^renovate\.json5$|^test/|_test\.go$)'; then
               echo "No user-facing change since $latest"
               echo "release=false" >>"$GITHUB_OUTPUT"
               exit 0

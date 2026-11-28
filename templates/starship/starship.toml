@@ -13,17 +13,6 @@ disabled = true
 [nodejs]
 disabled = true
 
-[direnv]
-disabled = false
-symbol = ""
-allowed_msg = ""
-loaded_msg = ""
-not_allowed_msg = " 🚫 not allowed"
-denied_msg = " 🔒 denied"
-unloaded_msg = " 🌪 not loaded"
-format = "[$symbol$loaded$allowed]($style) "
-style = "bold yellow"
-
 [time]
 disabled = false
 format = "[$time]($style) "

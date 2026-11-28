@@ -1,19 +1,7 @@
-[user]
-    name = {{ .Name }}
-    email = {{ .PersonalEmail }}
-{{ range .Orgs }}
-[includeIf "hasconfig:remote.*.url:*{{ .Host }}:{{ .Name }}/**"]
-    path = {{ $.Home }}/.gitconfig-org-{{ .Name }}
-[includeIf "hasconfig:remote.*.url:*://{{ .Host }}/{{ .Name }}/**"]
-    path = {{ $.Home }}/.gitconfig-org-{{ .Name }}
-{{ end }}
+# Your name and email are in ~/.gitconfig (yours, not managed).
+
 [core]
     hooksPath = ~/.config/git/hooks
 
 [init]
     defaultBranch = main
-
-# Settings of the profile chosen in ~/.config/dotfiles/config.toml (managed,
-# empty without a profile).
-[include]
-    path = ~/.config/git/profile

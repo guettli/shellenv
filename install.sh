@@ -1,19 +1,15 @@
 #!/bin/sh
-# Install dotfiles: a good default shell environment.
+# Install shellenv: a shell environment for Linux and WSL.
 #
-#   curl -fsSL https://raw.githubusercontent.com/guettli/dotfiles/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/guettli/shellenv/main/install.sh | sh
 #
-# Arguments are passed to `dotfiles init`, for example:
-#
-#   curl -fsSL .../install.sh | sh -s -- --name "Jane Doe" --email jane@example.com
-#
-# It installs the dotfiles program to ~/.local/bin, installs mise
-# (https://mise.jdx.dev) if missing, creates ~/.config/dotfiles/config.toml
-# (asks for your name and email) and runs `dotfiles apply`.
+# It installs the shellenv program to ~/.local/bin, installs mise
+# (https://mise.jdx.dev) if missing, and runs `shellenv apply`. apply asks for
+# your name and email for git, if git does not know them yet.
 set -eu
 
-repo="https://github.com/guettli/dotfiles"
-bin_dir="${DOTFILES_BIN_DIR:-$HOME/.local/bin}"
+repo="https://github.com/guettli/shellenv"
+bin_dir="${SHELLENV_BIN_DIR:-$HOME/.local/bin}"
 
 say() { printf '%s\n' "$*"; }
 die() { printf '❌ %s\n' "$*" >&2; exit 1; }
@@ -37,11 +33,11 @@ esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-if [ -n "${DOTFILES_BINARY:-}" ]; then
+if [ -n "${SHELLENV_BINARY:-}" ]; then
     # For testing: use a locally built binary.
-    cp "$DOTFILES_BINARY" "$tmp/dotfiles"
+    cp "$SHELLENV_BINARY" "$tmp/shellenv"
 else
-    archive="dotfiles_${os}_${arch}.tar.gz"
+    archive="shellenv_${os}_${arch}.tar.gz"
     say "⬇️  Downloading $archive"
     curl -fsSL -o "$tmp/$archive" "$repo/releases/latest/download/$archive"
     curl -fsSL -o "$tmp/checksums.txt" "$repo/releases/latest/download/checksums.txt"
@@ -54,14 +50,14 @@ else
             shasum -a 256 -c --quiet "$archive.sha256"
         fi
     ) || die "checksum of $archive does not match"
-    tar -xzf "$tmp/$archive" -C "$tmp" dotfiles
+    tar -xzf "$tmp/$archive" -C "$tmp" shellenv
 fi
 
 mkdir -p "$bin_dir"
-cp "$tmp/dotfiles" "$bin_dir/dotfiles.new"
-chmod 755 "$bin_dir/dotfiles.new"
-mv "$bin_dir/dotfiles.new" "$bin_dir/dotfiles"
-say "✅ Installed $bin_dir/dotfiles"
+cp "$tmp/shellenv" "$bin_dir/shellenv.new"
+chmod 755 "$bin_dir/shellenv.new"
+mv "$bin_dir/shellenv.new" "$bin_dir/shellenv"
+say "✅ Installed $bin_dir/shellenv"
 
 export PATH="$bin_dir:$HOME/.local/bin:$PATH"
 
@@ -70,20 +66,12 @@ if ! command -v mise >/dev/null 2>&1; then
     curl -fsSL https://mise.run | sh
 fi
 
-# Ask for name and email on the terminal, also when this script is piped
-# into sh (then stdin is the script, not the keyboard).
-if [ ! -f "$HOME/.config/dotfiles/config.toml" ]; then
-    if [ $# -eq 0 ] && [ ! -t 0 ] && (: </dev/tty) 2>/dev/null; then
-        dotfiles init </dev/tty
-    else
-        dotfiles init "$@"
-    fi
-fi
-
+# apply asks for the git name and email on the terminal, also when this
+# script is piped into sh (then stdin is the script, not the keyboard).
 if (: </dev/tty) 2>/dev/null; then
-    dotfiles apply </dev/tty
+    shellenv apply </dev/tty
 else
-    dotfiles apply
+    shellenv apply
 fi
 
 case ":$PATH:" in

@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-const repoURL = "https://github.com/guettli/dotfiles"
+const repoURL = "https://github.com/guettli/shellenv"
 
 // latestVersion returns the tag of the latest GitHub release. It reads the
 // redirect of /releases/latest, which needs no API token and has no API rate
@@ -98,8 +98,8 @@ func runUpdate(args []string) int {
 		return 1
 	}
 	if strings.Contains(exe, "go-build") {
-		fmt.Println("You run dotfiles with `go run`. That always uses the newest version:")
-		fmt.Println("    go run github.com/guettli/dotfiles@latest apply")
+		fmt.Println("You run shellenv with `go run`. That always uses the newest version:")
+		fmt.Println("    go run github.com/guettli/shellenv@latest apply")
 		return 0
 	}
 
@@ -110,9 +110,9 @@ func runUpdate(args []string) int {
 	}
 	current := getVersion()
 	if !isNewer(latest, current) && current != "dev" {
-		fmt.Printf("✅ dotfiles %s is the newest version.\n", current)
+		fmt.Printf("✅ shellenv %s is the newest version.\n", current)
 	} else {
-		fmt.Printf("⬇️  Updating dotfiles %s -> %s\n", current, latest)
+		fmt.Printf("⬇️  Updating shellenv %s -> %s\n", current, latest)
 		if err := downloadRelease(latest, exe); err != nil {
 			fmt.Printf("❌ %v\n", err)
 			return 1
@@ -138,7 +138,7 @@ func runUpdate(args []string) int {
 
 // archiveName is the release asset for this platform (see .goreleaser.yaml).
 func archiveName() string {
-	return fmt.Sprintf("dotfiles_%s_%s.tar.gz", runtime.GOOS, runtime.GOARCH)
+	return fmt.Sprintf("shellenv_%s_%s.tar.gz", runtime.GOOS, runtime.GOARCH)
 }
 
 func download(url string) ([]byte, error) {
@@ -170,7 +170,7 @@ func downloadRelease(tag, exe string) error {
 	if err := verifyChecksum(sums, name, archive); err != nil {
 		return err
 	}
-	bin, err := extractBinary(archive, "dotfiles")
+	bin, err := extractBinary(archive, "shellenv")
 	if err != nil {
 		return err
 	}

@@ -1,18 +1,38 @@
 #!/bin/sh
+# Global pre-commit hook of shellenv (core.hooksPath points here).
+#
+# 1. betterleaks blocks secrets (passwords, tokens, keys) in the staged
+#    changes, in every repository. A false positive: add the comment
+#    `betterleaks:allow` on that line, or list it in .betterleaksignore.
+# 2. prek runs the repository's hooks (prek.toml or .pre-commit-config.yaml).
+#    Without such a config, the repository's own .git/hooks/pre-commit runs.
 root=$(git rev-parse --show-toplevel)
+cd "$root" || exit 1
+
+if betterleaks version >/dev/null 2>&1; then
+    betterleaks git --pre-commit --staged --redact --no-banner --log-level warn || {
+        echo "pre-commit hook: betterleaks found a secret in the staged changes (see above)." >&2
+        echo "Remove it (put secrets into .env, see https://guettli.github.io/shellenv/secrets/)," >&2
+        echo "or mark a false positive with a 'betterleaks:allow' comment." >&2
+        exit 1
+    }
+else
+    echo "pre-commit hook: 'betterleaks' does not run, commits are not checked for secrets. Run 'shellenv apply'." >&2
+fi
+
 for config in prek.toml .pre-commit-config.yaml .pre-commit-config.yml; do
     if [ ! -f "$root/$config" ]; then
         continue
     fi
     if ! command -v prek >/dev/null 2>&1; then
-        echo "pre-commit hook: 'prek' not found on PATH. Run 'dotfiles apply' to install it, or commit with --no-verify" >&2
+        echo "pre-commit hook: 'prek' not found on PATH. Run 'shellenv apply' to install it, or commit with --no-verify" >&2
         exit 1
     fi
     prek run --hook-stage pre-commit
     exit $?
 done
 
-# No pre-commit config. core.hooksPath (set globally by dotfiles) makes git
+# No pre-commit config. core.hooksPath (set globally by shellenv) makes git
 # ignore .git/hooks, so run the repository's own pre-commit hook, if any.
 hook="$(git rev-parse --git-common-dir)/hooks/pre-commit"
 if [ -x "$hook" ] && ! [ "$hook" -ef "$0" ]; then

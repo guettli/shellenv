@@ -5,7 +5,6 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"os"
 	"os/exec"
 	"os/user"
@@ -24,17 +23,11 @@ import (
 var templatesFS embed.FS
 
 type Config struct {
-	Source string
-	// Extra embedded files appended to Source before rendering (profile
-	// additions).
-	Extra       []string
+	Source      string
 	Destination string
-	// CacheKey names the baseline in the cache dir; defaults to Source. Needed
-	// when one template is deployed to several destinations.
-	CacheKey string
-	Mode     os.FileMode
-	NoHeader bool
-	// NoAdopt: an existing file which dotfiles did not write is an error
+	Mode        os.FileMode
+	NoHeader    bool
+	// NoAdopt: an existing file which shellenv did not write is an error
 	// (not backed up and replaced), unless --force.
 	NoAdopt bool
 	// LocalFile is the user's own, unmanaged companion file (~/.bashrc.local).
@@ -45,147 +38,9 @@ type Config struct {
 	Data any
 }
 
-type OrgConfig struct {
-	URL   string `toml:"url"`
-	Email string `toml:"email"`
-	Name  string `toml:"-"` // last path segment of URL, computed after load
-	Host  string `toml:"-"` // host portion of URL (before first /), computed after load
-}
-
-type UserConfig struct {
-	Name          string `toml:"name"`
-	PersonalEmail string `toml:"personal_email"`
-	// Shell is "bash" or "zsh". Empty: zsh if that is the login shell,
-	// otherwise bash. zsh files (and antidote) are only installed for zsh.
-	Shell string `toml:"shell,omitempty"`
-	// Profile adds the files from templates/profiles/<name>/ (personal PATH
-	// entries, git settings, ...). Empty: no profile.
-	Profile string      `toml:"profile,omitempty"`
-	Orgs    []OrgConfig `toml:"orgs,omitempty"`
-}
-
+// TemplateData is what the templates can use.
 type TemplateData struct {
-	User          string
-	Home          string
-	Name          string
-	PersonalEmail string
-	Orgs          []OrgConfig
-	Shell         string
-	Profile       string
-}
-
-// configPaths returns the current (TOML) config path and the legacy (YAML)
-// paths we refuse, in the base config directory.
-func configPaths(homeDir string) (tomlPath string, legacy []string) {
-	base := filepath.Join(homeDir, ".config", "dotfiles")
-	return filepath.Join(base, "config.toml"), []string{
-		filepath.Join(base, "config.yaml"),
-		filepath.Join(base, "config.yml"),
-	}
-}
-
-// legacyConfigError refuses to run on the old YAML config and shows how to
-// migrate to the new TOML format.
-func legacyConfigError(found, tomlPath string) error {
-	return fmt.Errorf(`old YAML config detected: %s
-dotfiles now uses TOML. Move your settings into %s:
-
-    name           = "Your Name"
-    personal_email = "you@example.com"
-
-    # one [[orgs]] table per org (was a YAML list):
-    [[orgs]]
-    url   = "github.com/your-company"
-    email = "you@your-company.com"
-
-The `+"`mise_tools`"+` key was removed. Declare extra tools directly with mise
-(this writes ~/.config/mise/config.toml, which dotfiles no longer touches):
-
-    mise use -g <tool>
-
-See config.example.toml. Delete the old config.yaml once migrated`, found, tomlPath)
-}
-
-// unknownFieldError reports keys present in the config file that the tool does
-// not understand, so a typo (or a removed key) fails loudly instead of being
-// silently ignored.
-func unknownFieldError(path string, keys []toml.Key) error {
-	names := make([]string, 0, len(keys))
-	miseTools := false
-	for _, k := range keys {
-		names = append(names, k.String())
-		if k.String() == "mise_tools" {
-			miseTools = true
-		}
-	}
-	msg := fmt.Sprintf("unknown field(s) in %s: %s", path, strings.Join(names, ", "))
-	if miseTools {
-		msg += "\n`mise_tools` was removed — install extra tools directly: mise use -g <tool>"
-	}
-	return fmt.Errorf("%s", msg)
-}
-
-func loadUserConfig(homeDir string, configPath string) (UserConfig, error) {
-	tomlPath, legacyPaths := configPaths(homeDir)
-	path := configPath
-	if path == "" {
-		path = tomlPath
-	}
-
-	// Refuse the old format with a migration hint, whether it is the default
-	// legacy file or an explicit --config pointing at a YAML file.
-	if strings.HasSuffix(path, ".yaml") || strings.HasSuffix(path, ".yml") {
-		return UserConfig{}, legacyConfigError(path, tomlPath)
-	}
-	if path == tomlPath {
-		if _, err := os.Stat(path); os.IsNotExist(err) {
-			for _, legacy := range legacyPaths {
-				if _, yErr := os.Stat(legacy); yErr == nil {
-					return UserConfig{}, legacyConfigError(legacy, tomlPath)
-				}
-			}
-		}
-	}
-
-	var cfg UserConfig
-	md, err := toml.DecodeFile(path, &cfg)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return UserConfig{}, fmt.Errorf("could not read %s: %w\nCreate it with: dotfiles init", path, err)
-		}
-		return UserConfig{}, fmt.Errorf("could not parse %s: %w", path, err)
-	}
-	// KnownFields-style strictness: any key in the file that did not map onto a
-	// struct field is a mistake (a typo, or a key removed in a format change).
-	if undecoded := md.Undecoded(); len(undecoded) > 0 {
-		return UserConfig{}, unknownFieldError(path, undecoded)
-	}
-
-	switch cfg.Shell {
-	case "":
-		cfg.Shell = defaultShell()
-	case "bash", "zsh":
-	default:
-		return UserConfig{}, fmt.Errorf("invalid shell %q in %s: use \"bash\" or \"zsh\"", cfg.Shell, path)
-	}
-	if cfg.Profile != "" {
-		if _, err := fs.ReadDir(templatesFS, "templates/profiles/"+cfg.Profile); err != nil || strings.ContainsAny(cfg.Profile, "/.") {
-			return UserConfig{}, fmt.Errorf("unknown profile %q in %s. Available: %s", cfg.Profile, path, strings.Join(availableProfiles(), ", "))
-		}
-	}
-
-	for i, org := range cfg.Orgs {
-		// Trim stray slashes (a trailing "/" is easy to paste) so we never build
-		// an empty, colliding ~/.gitconfig-org- filename; require host/name.
-		u := strings.Trim(org.URL, "/")
-		if !strings.Contains(u, "/") {
-			return UserConfig{}, fmt.Errorf("invalid org url %q in %s: expected host/name, e.g. github.com/your-company", org.URL, path)
-		}
-		parts := strings.Split(u, "/")
-		cfg.Orgs[i].Name = parts[len(parts)-1]
-		cfg.Orgs[i].Host = parts[0]
-	}
-	return cfg, nil
+	Home string
 }
 
 // runMise installs the tools declared in mise's config. On diff it only reports
@@ -275,11 +130,11 @@ type miseTool struct {
 func (t miseTool) String() string { return t.Name + "@" + t.Version }
 
 // baseMiseTools returns the tools declared in the embedded
-// templates/mise/dotfiles.toml [tools] table — the single source of truth for
+// templates/mise/shellenv.toml [tools] table — the single source of truth for
 // the base set, sorted by name for stable output. Tools limited to other
 // operating systems (`os = [...]`) are left out, as mise does.
 func baseMiseTools() ([]miseTool, error) {
-	data, err := templatesFS.ReadFile("templates/mise/dotfiles.toml")
+	data, err := templatesFS.ReadFile("templates/mise/shellenv.toml")
 	if err != nil {
 		return nil, err
 	}
@@ -352,7 +207,7 @@ func miseToolInstalled(tool miseTool) bool {
 	if err := json.Unmarshal(out, &entries); err != nil {
 		return false
 	}
-	ours := filepath.Join(home, ".config", "mise", "conf.d", "dotfiles.toml")
+	ours := filepath.Join(home, ".config", "mise", "conf.d", "shellenv.toml")
 	for _, e := range entries {
 		if e.Active && e.Source.Path != "" && e.Source.Path != ours {
 			return e.Installed
@@ -366,37 +221,8 @@ func miseToolInstalled(tool miseTool) bool {
 	return false
 }
 
-// ensureAntidote makes sure the antidote zsh plugin manager is available at
-// ~/.antidote (it is not in the mise registry, so we clone it directly).
-func ensureAntidote(homeDir string, command string) error {
-	dest := filepath.Join(homeDir, ".antidote")
-	if _, err := os.Stat(dest); err == nil {
-		if command == "diff" {
-			fmt.Println("   antidote already installed at ~/.antidote")
-		}
-		return nil
-	}
-	if command == "diff" {
-		fmt.Println("+ antidote (git clone https://github.com/mattmc3/antidote ~/.antidote)")
-		return nil
-	}
-	// command == "apply"
-	if _, err := exec.LookPath("git"); err != nil {
-		return fmt.Errorf("git not found on PATH, cannot install antidote: %w", err)
-	}
-	fmt.Println("📦 Installing antidote via git clone...")
-	cmd := exec.Command("git", "clone", "--depth=1", "https://github.com/mattmc3/antidote.git", dest)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("failed to clone antidote: %w", err)
-	}
-	fmt.Println("✅ antidote installed at ~/.antidote")
-	return nil
-}
-
 const managedHeader = "# DO NOT EDIT\n" +
-	"# Managed by dotfiles: https://github.com/guettli/dotfiles\n\n"
+	"# Managed by shellenv: https://github.com/guettli/shellenv\n\n"
 
 // addManagedHeader puts the "do not edit" comment at the top of the file, but
 // below a shebang line. A shebang only counts if it is the very first line, so
@@ -422,19 +248,12 @@ func addManagedHeader(content []byte) []byte {
 	return out
 }
 
-// renderConfig renders config.Source (plus its Extra files) with data and adds
+// renderConfig renders config.Source with data and adds
 // the managed header.
 func renderConfig(config Config, data any) ([]byte, error) {
 	contentBytes, err := templatesFS.ReadFile(config.Source)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read embedded file: %w", err)
-	}
-	for _, extra := range config.Extra {
-		b, err := templatesFS.ReadFile(extra)
-		if err != nil {
-			return nil, fmt.Errorf("failed to read embedded file: %w", err)
-		}
-		contentBytes = append(append(contentBytes[:len(contentBytes):len(contentBytes)], '\n'), b...)
 	}
 
 	tmpl, err := template.New(filepath.Base(config.Source)).Parse(string(contentBytes))
@@ -454,11 +273,7 @@ func renderConfig(config Config, data any) ([]byte, error) {
 }
 
 func cacheFileFor(config Config, cacheDir string) string {
-	key := config.CacheKey
-	if key == "" {
-		key = config.Source
-	}
-	return filepath.Join(cacheDir, key)
+	return filepath.Join(cacheDir, config.Source)
 }
 
 func processConfig(config Config, data any, cacheDir string, command string, force bool) error {
@@ -496,7 +311,7 @@ func processConfig(config Config, data any, cacheDir string, command string, for
 	// 2. Check for local modifications if destination exists
 	if fileInfo, err := os.Lstat(config.Destination); err == nil {
 		if fileInfo.Mode()&os.ModeSymlink != 0 {
-			// A symlink (GNU stow, another dotfiles tool). Writing would change
+			// A symlink (GNU stow, a dotfiles manager). Writing would change
 			// the link target; move the link itself to the backup instead.
 			if _, err := backupFile(cacheDir, config.Destination); err != nil {
 				return err
@@ -512,9 +327,9 @@ func processConfig(config Config, data any, cacheDir string, command string, for
 					}
 				}
 			} else if os.IsNotExist(err) {
-				// Destination exists but no cache: a file dotfiles did not write.
+				// Destination exists but no cache: a file shellenv did not write.
 				if config.NoAdopt && !force {
-					return fmt.Errorf("%s exists and was not written by dotfiles. Move its settings to %s and delete it (or use --force to back it up and replace it)",
+					return fmt.Errorf("%s exists and was not written by shellenv. Move its settings to %s and delete it (or use --force to back it up and replace it)",
 						config.Destination, adoptHint(config))
 				}
 				bak, err := backupFile(cacheDir, config.Destination)
@@ -574,7 +389,7 @@ func processConfig(config Config, data any, cacheDir string, command string, for
 }
 
 // handleLocalModification deals with a destination which differs from what
-// dotfiles wrote last time (cacheBytes). Lines appended at the end (what
+// shellenv wrote last time (cacheBytes). Lines appended at the end (what
 // installers do) are moved to config.LocalFile. Other edits are an error,
 // unless force: then the edited file is backed up and replaced.
 func handleLocalModification(config Config, cacheDir string, cacheBytes, destBytes, renderedContent []byte, newFile string, force bool) (appended []byte, err error) {
@@ -592,9 +407,9 @@ func handleLocalModification(config Config, cacheDir string, cacheBytes, destByt
 	}
 	fmt.Printf("   To see diff execute:\n   diff %s %s\n", config.Destination, newFile)
 	if !force {
-		where := "the dotfiles templates"
+		where := "the shellenv templates"
 		if config.LocalFile != "" {
-			where = config.LocalFile + " (dotfiles never touches that file)"
+			where = config.LocalFile + " (shellenv never touches that file)"
 		}
 		return nil, fmt.Errorf("local modifications detected in %s. Move your changes to %s, or use --force to back up your version and overwrite it", config.Destination, where)
 	}
@@ -621,7 +436,7 @@ func appendToLocalFile(localFile, dest string, tail []byte) error {
 	if err != nil {
 		return err
 	}
-	block := fmt.Sprintf("\n# Moved here from %s by `dotfiles apply` on %s\n", tildePath(dest), time.Now().Format("2006-01-02"))
+	block := fmt.Sprintf("\n# Moved here from %s by `shellenv apply` on %s\n", tildePath(dest), time.Now().Format("2006-01-02"))
 	block += strings.TrimLeft(string(tail), "\n")
 	if !strings.HasSuffix(block, "\n") {
 		block += "\n"
@@ -633,13 +448,13 @@ func appendToLocalFile(localFile, dest string, tail []byte) error {
 	return f.Close()
 }
 
-// backupRoot is where dotfiles keeps copies of files it replaced.
+// backupRoot is where shellenv keeps copies of files it replaced.
 func backupRoot(cacheDir string) string {
 	return filepath.Join(filepath.Dir(cacheDir), "backup")
 }
 
 // backupPath is the backup location of the first version of path that
-// dotfiles replaced (the one `dotfiles uninstall` restores).
+// shellenv replaced (the one `shellenv uninstall` restores).
 func backupPath(cacheDir, path string) string {
 	return filepath.Join(backupRoot(cacheDir), path)
 }
@@ -694,7 +509,7 @@ func backupFile(cacheDir, path string) (string, error) {
 
 func runDiffCommand(destPath string, compareContent []byte, labelA string, labelB string) error {
 	// Create a temporary file for the compareContent
-	tmpFile, err := os.CreateTemp("", "dotfile-compare-*")
+	tmpFile, err := os.CreateTemp("", "shellenv-compare-*")
 	if err != nil {
 		return fmt.Errorf("failed to create temp file for diff: %w", err)
 	}
@@ -731,14 +546,6 @@ func runDiffCommand(destPath string, compareContent []byte, labelA string, label
 	return nil
 }
 
-// defaultShell is zsh if that is the login shell, otherwise bash.
-func defaultShell() string {
-	if filepath.Base(loginShell()) == "zsh" {
-		return "zsh"
-	}
-	return "bash"
-}
-
 // loginShell returns the user's login shell from the passwd database (macOS:
 // Directory Services), falling back to $SHELL.
 func loginShell() string {
@@ -763,15 +570,4 @@ func loginShell() string {
 		}
 	}
 	return os.Getenv("SHELL")
-}
-
-func availableProfiles() []string {
-	entries, _ := fs.ReadDir(templatesFS, "templates/profiles")
-	var names []string
-	for _, e := range entries {
-		if e.IsDir() {
-			names = append(names, e.Name())
-		}
-	}
-	return names
 }

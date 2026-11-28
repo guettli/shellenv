@@ -1,0 +1,42 @@
+/* "postit" admonition: a yellow sticky note, the same in light and dark mode. */
+:root {
+  --postit-bg: #fff59d;
+  --postit-fg: #3e2f00;
+}
+
+.md-typeset .admonition.postit {
+  background: var(--postit-bg);
+  color: var(--postit-fg);
+  border: none;
+  border-radius: 2px;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 25%);
+  transform: rotate(-1deg);
+  max-width: 34rem;
+  margin: 2em auto;
+  font-size: 0.85rem;
+}
+
+.md-typeset .postit > .admonition-title {
+  background: transparent;
+  color: var(--postit-fg);
+  font-size: 1.1rem;
+  font-weight: 800;
+  padding-left: 0.8rem;
+}
+
+.md-typeset .postit > .admonition-title::before {
+  display: none;
+}
+
+.md-typeset .admonition.postit code,
+.md-typeset .admonition.postit a {
+  color: var(--postit-fg);
+}
+
+.md-typeset .admonition.postit a {
+  text-decoration: underline;
+}
+
+.md-typeset .admonition.postit code {
+  background: rgb(0 0 0 / 8%);
+}

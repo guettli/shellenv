@@ -201,6 +201,10 @@ var passthroughHooks = []string{
 	"applypatch-msg", "pre-applypatch", "post-applypatch", "pre-merge-commit",
 	"commit-msg", "post-commit", "pre-rebase", "post-checkout", "post-merge",
 	"pre-push", "pre-auto-gc", "post-rewrite", "sendemail-validate",
+	// Server side, when this machine receives pushes. Not push-to-checkout
+	// (its presence alone changes updateInstead), proc-receive or
+	// reference-transaction (runs on every ref update).
+	"pre-receive", "update", "post-receive", "post-update",
 }
 
 // managedConfigs lists every file shellenv writes.
@@ -266,6 +270,9 @@ func managedConfigs(homeDir string) []Config {
 			Destination: filepath.Join(homeDir, ".config", "git", "hooks", name),
 			Mode:        0755,
 			CacheKey:    "templates/git/hooks/" + name,
+			// A global hook of the user's own (git lfs install, Gerrit):
+			// stop instead of replacing it silently.
+			NoAdopt: true,
 		})
 	}
 	for i := range configs {

@@ -88,7 +88,15 @@ main() {
         shellenv apply
     fi
 
-    case "${SHELL:-}" in
+    # chsh accepts only shells listed in /etc/shells.
+    new_shell=/bin/bash
+    for b in "$(command -v bash)" /opt/homebrew/bin/bash /usr/local/bin/bash /bin/bash /usr/bin/bash; do
+        if [ -x "$b" ] && grep -qx "$b" /etc/shells 2>/dev/null; then
+            new_shell=$b
+            break
+        fi
+    done
+    case "${SHELL:-/bin/bash}" in
     */bash)
         if [ "$bin_on_path" = no ]; then
             say "Note: open a new terminal: $bin_dir is on PATH there (set by shellenv's bashrc)."
@@ -97,7 +105,7 @@ main() {
     *)
         say "Note: your login shell is ${SHELL:-unknown}, but shellenv sets up bash."
         say "Make bash your login shell, then open a new terminal:"
-        say "    chsh -s $(command -v bash)"
+        say "    chsh -s $new_shell"
         ;;
     esac
 }

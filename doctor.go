@@ -70,11 +70,35 @@ func finishDoctor(d *doctor) int {
 	return 1
 }
 
+// allowedBash returns a bash that chsh accepts: one listed in /etc/shells.
+// The bash on PATH comes first, so a newer Homebrew bash wins when listed.
+func allowedBash() string {
+	shells, _ := os.ReadFile("/etc/shells")
+	listed := map[string]bool{}
+	for _, l := range strings.Split(string(shells), "\n") {
+		listed[strings.TrimSpace(l)] = true
+	}
+	candidates := []string{}
+	if p, err := exec.LookPath("bash"); err == nil {
+		candidates = append(candidates, p)
+	}
+	candidates = append(candidates, "/opt/homebrew/bin/bash", "/usr/local/bin/bash", "/bin/bash", "/usr/bin/bash")
+	for _, c := range candidates {
+		if listed[c] && fileExists(c) {
+			return c
+		}
+	}
+	if fileExists("/bin/bash") {
+		return "/bin/bash"
+	}
+	return ""
+}
+
 func checkShell(d *doctor) {
 	login := loginShell()
 	if filepath.Base(login) == "bash" {
 		d.ok("login shell is %s", login)
-	} else if bashPath, err := exec.LookPath("bash"); err != nil {
+	} else if bashPath := allowedBash(); bashPath == "" {
 		d.warn(installHint("bash"), "bash is not installed")
 	} else {
 		d.warn("chsh -s "+bashPath, "your login shell is %q: shellenv sets up bash", login)

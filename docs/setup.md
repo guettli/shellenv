@@ -30,7 +30,7 @@ machine. It is what most guides and colleagues use.
 
 !!! shellenv "With shellenv"
     macOS starts zsh in a new terminal, but shellenv sets up bash. The installer tells you the
-    command to switch: `chsh -s /bin/bash`. shellenv also creates `~/.bash_profile` (if you
+    command to switch, for example `chsh -s /bin/bash`. shellenv also creates `~/.bash_profile` (if you
     have none), because the macOS Terminal starts bash as a login shell, which skips
     `~/.bashrc`.
 

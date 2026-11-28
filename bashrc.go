@@ -257,6 +257,10 @@ var loginProfiles = []string{".bash_profile", ".bash_login", ".profile"}
 // loginProfiles exists: login shells then load ~/.bashrc, too.
 const bashProfile = "# Created by shellenv. Login shells (ssh, macOS Terminal) read this file,\n" +
 	"# not ~/.bashrc. Load ~/.bashrc, so they get the same setup.\n" +
+	"# On macOS: Homebrew (it adds itself only to zsh's ~/.zprofile), and no\n" +
+	"# \"default shell is now zsh\" message.\n" +
+	"if [ -x /opt/homebrew/bin/brew ]; then eval \"$(/opt/homebrew/bin/brew shellenv)\"; fi\n" +
+	"export BASH_SILENCE_DEPRECATION_WARNING=1\n" +
 	"[ -f ~/.bashrc ] && . ~/.bashrc\n"
 
 // ensureBashProfile creates ~/.bash_profile if bash login shells would

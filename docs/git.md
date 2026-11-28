@@ -30,12 +30,13 @@ git switch main
 git pull
 ```
 
-`git commit` without `-m` opens an editor for the message: the one in `$EDITOR`. Write the
-message, save, close the file, and git makes the commit. An empty message stops the commit.
+`git commit` without `-m` opens an editor for the message: the one in `$VISUAL` or `$EDITOR`.
+If both are unset, git on Ubuntu opens nano. Write the message, save, close the file, and git
+makes the commit. An empty message stops the commit.
 
 !!! shellenv "With shellenv"
-    In the VS Code terminal, `git commit` opens the message in a VS Code tab. Close the tab to
-    finish. In other terminals it opens [micro](additional-tools.md).
+    In the VS Code terminal, `git commit` opens the message in a VS Code tab. Save and close
+    the tab to finish. In other terminals it opens [micro](additional-tools.md).
 
 VS Code shows all of this in the **Source Control** panel (Ctrl-Shift-G): changed files, diffs,
 commit and push buttons. Use what you like. Both work on the same repository.
@@ -57,8 +58,8 @@ git config --global user.email anna@example.com
 
 [Meld](https://meldmerge.org/) is the best tool to compare files and directories. It shows
 two or three versions side by side, and you copy changes from one side to the other with one
-click. On Ubuntu and WSL, install it with `sudo apt install meld` (in WSL, Linux GUI apps open in their own
-window).
+click. On Ubuntu, also in WSL, install it with `sudo apt install meld`. In WSL on Windows 11,
+Linux GUI apps like meld open in their own window.
 
 ```bash
 meld old.conf new.conf      # compare two files
@@ -73,11 +74,14 @@ For `git difftool` and `git mergetool`, tell git to use meld:
 ```bash
 git config --global diff.tool meld
 git config --global merge.tool meld
+git config --global mergetool.keepBackup false   # no *.orig files after a merge
 ```
 
+Install meld first. If git is set to meld and meld is missing, `git difftool` fails.
+
 !!! shellenv "With shellenv"
-    shellenv's git config already sets meld as `diff.tool` and `merge.tool`. It does not install
-    meld itself, because meld is a GUI app from your distribution.
+    shellenv's git config already sets these. shellenv does not install meld, because meld is
+    a GUI app from your distribution. `shellenv doctor` tells you if meld is missing.
 
 In VS Code, `code -d a b` compares two files, see [VS Code](vscode.md#code-command).
 

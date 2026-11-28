@@ -90,16 +90,21 @@ func checkShell(d *doctor) {
 	if b, err := os.ReadFile(filepath.Join(home, ".bashrc")); err != nil || !hasBashrcBlock(b) && !isLegacyBashrc(b) {
 		d.warn("shellenv apply", "~/.bashrc does not load shellenv's settings")
 	}
-	for _, name := range []string{".bash_profile", ".bash_login", ".profile"} {
+	found := false
+	for _, name := range loginProfiles {
 		b, err := os.ReadFile(filepath.Join(home, name))
 		if err != nil {
 			continue
 		}
+		found = true
 		if !bytes.Contains(b, []byte(".bashrc")) {
 			d.warn("echo '[ -f ~/.bashrc ] && . ~/.bashrc' >> ~/"+name,
 				"~/%s does not load ~/.bashrc, so login shells (ssh) miss the setup", name)
 		}
 		break // bash reads only the first one that exists
+	}
+	if !found {
+		d.warn("shellenv apply", "no ~/.bash_profile: login shells (ssh, macOS Terminal) miss the setup")
 	}
 }
 

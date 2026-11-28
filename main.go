@@ -30,6 +30,8 @@ type Config struct {
 	// NoAdopt: an existing file which shellenv did not write is an error
 	// (not backed up and replaced), unless --force.
 	NoAdopt bool
+	// CacheKey names the cache baseline when several files share one Source.
+	CacheKey string
 	// EditHint is where the user should put their own changes instead
 	// (~/.bashrc for shellenv's bashrc). The "local modification" error
 	// names it.
@@ -273,6 +275,9 @@ func renderConfig(config Config, data any) ([]byte, error) {
 }
 
 func cacheFileFor(config Config, cacheDir string) string {
+	if config.CacheKey != "" {
+		return filepath.Join(cacheDir, config.CacheKey)
+	}
 	return filepath.Join(cacheDir, config.Source)
 }
 

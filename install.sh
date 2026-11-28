@@ -88,9 +88,18 @@ main() {
         shellenv apply
     fi
 
-    if [ "$bin_on_path" = no ]; then
-        say "Note: open a new terminal: $bin_dir is on PATH there (set by shellenv's bashrc)."
-    fi
+    case "${SHELL:-}" in
+    */bash)
+        if [ "$bin_on_path" = no ]; then
+            say "Note: open a new terminal: $bin_dir is on PATH there (set by shellenv's bashrc)."
+        fi
+        ;;
+    *)
+        say "Note: your login shell is ${SHELL:-unknown}, but shellenv sets up bash."
+        say "Make bash your login shell, then open a new terminal:"
+        say "    chsh -s $(command -v bash)"
+        ;;
+    esac
 }
 
 main "$@"

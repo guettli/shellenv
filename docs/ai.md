@@ -48,8 +48,8 @@ follow it, answer its questions and give the next task from the Claude app on yo
     and nothing you cannot rebuild. Never on a production server, never on your laptop. Claude
     Code refuses to run in this mode as root.
 
-1. Log in to the dev VM and start [tmux](https://github.com/tmux/tmux/wiki), so the agent keeps running when
-   the ssh connection drops:
+1. Log in to the dev VM and start [tmux](additional-tools.md#tmux), so the agent keeps
+   running when the ssh connection drops:
 
     ```bash
     ssh devbox

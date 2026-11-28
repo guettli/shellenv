@@ -28,6 +28,9 @@ git commit -m "Use the new NTP server"         # save it, with a message
 git push -u origin fix-ntp-server              # send the branch to GitHub (-u: only the first time)
 ```
 
+!!! shellenv "With shellenv"
+    shellenv sets `push.autoSetupRemote`, so a plain `git push` works also for a new branch.
+
 On GitHub, open a **pull request** for your branch (in the terminal: `gh pr create`). A
 colleague reviews it, [CI](gitops.md#ci) runs the checks, then you merge it into `main`. Before
 you start the next change, get the newest `main`:

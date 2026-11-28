@@ -248,3 +248,50 @@ func cutBlock(b []byte) ([]byte, bool) {
 	}
 	return append(append([]byte{}, b[:start]...), b[end:]...), true
 }
+
+// loginProfiles are the files a bash login shell reads (ssh, macOS Terminal).
+// bash reads only the first one that exists.
+var loginProfiles = []string{".bash_profile", ".bash_login", ".profile"}
+
+// bashProfile is the ~/.bash_profile shellenv creates when none of
+// loginProfiles exists: login shells then load ~/.bashrc, too.
+const bashProfile = "# Created by shellenv. Login shells (ssh, macOS Terminal) read this file,\n" +
+	"# not ~/.bashrc. Load ~/.bashrc, so they get the same setup.\n" +
+	"[ -f ~/.bashrc ] && . ~/.bashrc\n"
+
+// ensureBashProfile creates ~/.bash_profile if bash login shells would
+// otherwise skip ~/.bashrc. An existing file is the user's: doctor checks it.
+func ensureBashProfile(homeDir, command string) error {
+	for _, name := range loginProfiles {
+		if _, err := os.Lstat(filepath.Join(homeDir, name)); err == nil {
+			return nil
+		} else if !os.IsNotExist(err) {
+			return err
+		}
+	}
+	path := filepath.Join(homeDir, ".bash_profile")
+	if command == "diff" {
+		fmt.Printf("   would create %s (login shells load ~/.bashrc)\n", tildePath(path))
+		return nil
+	}
+	if err := writeFileAtomic(path, []byte(bashProfile), 0644); err != nil {
+		return err
+	}
+	fmt.Printf("✅ Created %s, so login shells load ~/.bashrc\n", tildePath(path))
+	return nil
+}
+
+// removeBashProfile removes the ~/.bash_profile from ensureBashProfile, if
+// it is unchanged.
+func removeBashProfile(homeDir string) error {
+	path := filepath.Join(homeDir, ".bash_profile")
+	b, err := os.ReadFile(path)
+	if err != nil || string(b) != bashProfile {
+		return nil
+	}
+	if err := os.Remove(path); err != nil {
+		return err
+	}
+	fmt.Printf("🗑  removed %s\n", tildePath(path))
+	return nil
+}

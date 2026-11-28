@@ -4,7 +4,7 @@ Small helpers for the shell. You don't need them to start. Try them once you fee
 the shell.
 
 !!! shellenv "With shellenv"
-    shellenv installs all tools on this page and sets them up in shellenv's bashrc.
+    shellenv installs all tools on this page and sets them up.
 
 ## micro: a simple editor in the terminal { #micro }
 
@@ -24,3 +24,28 @@ without micro, use `vi`.
 
 See the [micro docs](https://micro-editor.github.io/help.html) for more, or ask your favorite AI
 tool.
+
+## tmux: keep programs running { #tmux }
+
+When you close the terminal or the ssh connection drops, the programs in it stop.
+[tmux](https://github.com/tmux/tmux/wiki) keeps them running on the machine. Later you attach
+again and see everything as you left it.
+
+```bash
+tmux new -s work       # start a session called "work"
+# work as usual. Then press Ctrl-B, then D: detach, the programs keep running
+tmux ls                # list the sessions
+tmux attach -t work    # back in
+```
+
+Inside tmux, Ctrl-B is the prefix: press it, let go, then press the next key. Ctrl-B then C
+opens a new window, Ctrl-B then N goes to the next one. `exit` closes a window.
+
+On a server without tmux: `sudo apt install tmux`.
+
+!!! shellenv "With shellenv"
+    shellenv sets `mouse on` in `~/.tmux.conf`: you can click windows and panes and scroll with
+    the mouse wheel. Hold Shift to select text with the mouse and copy it.
+
+See the [tmux wiki](https://github.com/tmux/tmux/wiki/Getting-Started) for more, or ask your
+favorite AI tool.

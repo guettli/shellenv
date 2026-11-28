@@ -48,9 +48,13 @@ prek run --all-files    # check all files, not only the changed ones
 
 !!! shellenv "With shellenv"
     shellenv sets a global git hook, so prek runs in **every** repository that has a config.
-    You do not need `prek install`. The hook also runs betterleaks on every commit, also
-    without a prek config. So the local betterleaks hook above is for colleagues without
-    shellenv.
+    You do not need `prek install`; it even refuses to run, because of the global hook. The
+    hook also runs betterleaks on every commit, also without a prek config. So the local
+    betterleaks hook above is for colleagues without shellenv.
+
+    This includes repositories you just cloned: on your first commit there, their hooks run
+    on your machine. Hooks can run any command. In a repository you do not trust, read its
+    `prek.toml` first, or commit with `git commit --no-verify`, which skips all hooks.
 
 See the [prek docs](https://prek.j178.dev/) for more, or ask your favorite AI tool.
 

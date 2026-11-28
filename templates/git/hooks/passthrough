@@ -1,0 +1,8 @@
+#!/bin/sh
+# shellenv sets core.hooksPath globally, so git ignores the hooks in
+# .git/hooks. This hook runs the repository's own hook of the same name, for
+# example the pre-push hook of git-lfs, so it keeps working.
+hook="$(git rev-parse --git-common-dir)/hooks/$(basename "$0")"
+if [ -x "$hook" ] && ! [ "$hook" -ef "$0" ]; then
+    exec "$hook" "$@"
+fi

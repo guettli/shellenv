@@ -134,6 +134,10 @@ func runApplyOrDiff(command string, args []string) int {
 		fmt.Printf("❌ ~/.bashrc: %v\n", err)
 		hasErrors = true
 	}
+	if err := ensureBashProfile(homeDir, command); err != nil {
+		fmt.Printf("❌ %v\n", err)
+		hasErrors = true
+	}
 
 	if err := removeRetired(homeDir, cacheDir, command); err != nil {
 		fmt.Printf("❌ %v\n", err)
@@ -191,6 +195,14 @@ func cacheDirFor(homeDir string) string {
 	return filepath.Join(homeDir, ".local", "state", "shellenv", "installed_cache")
 }
 
+// passthroughHooks are the client-side git hooks besides pre-commit and
+// prepare-commit-msg. core.hooksPath would hide the repository's own ones.
+var passthroughHooks = []string{
+	"applypatch-msg", "pre-applypatch", "post-applypatch", "pre-merge-commit",
+	"commit-msg", "post-commit", "pre-rebase", "post-checkout", "post-merge",
+	"pre-push", "pre-auto-gc", "post-rewrite", "sendemail-validate",
+}
+
 // managedConfigs lists every file shellenv writes.
 func managedConfigs(homeDir string) []Config {
 	data := TemplateData{Home: homeDir}
@@ -246,6 +258,15 @@ func managedConfigs(homeDir string) []Config {
 			Destination: filepath.Join(homeDir, ".config", "git", "hooks", "pre-commit"),
 			Mode:        0755,
 		},
+	}
+	// The other client-side hooks only pass on to the repository's own hook.
+	for _, name := range passthroughHooks {
+		configs = append(configs, Config{
+			Source:      "templates/git/hooks/passthrough",
+			Destination: filepath.Join(homeDir, ".config", "git", "hooks", name),
+			Mode:        0755,
+			CacheKey:    "templates/git/hooks/" + name,
+		})
 	}
 	for i := range configs {
 		configs[i].Data = data

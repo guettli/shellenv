@@ -51,7 +51,7 @@ ones.
 | [prek](https://prek.j178.dev/) | Runs the git hooks of a repository |
 | [betterleaks](https://github.com/betterleaks/betterleaks) | Finds secrets before you commit them |
 | [gh](https://cli.github.com/) | The GitHub CLI: pull requests, CI status, see [forges](git.md#forges) |
-| [tmux](https://github.com/tmux/tmux/wiki) | Keeps programs running after you close the terminal |
+| [tmux](additional-tools.md#tmux) | Keeps programs running after you close the terminal |
 
 If `kubectl` is installed (shellenv does not install it), `apply` caches its completion, so
 `kubectl <Tab>` and the short alias `k <Tab>` complete. Run `shellenv apply` again after you
@@ -60,13 +60,15 @@ install or upgrade kubectl.
 ## Git
 
 shellenv manages `~/.config/git/config`: the global hooks, `main` as the default branch,
-and [meld](git.md#meld) for `git difftool` and `git mergetool`. `~/.gitconfig` is yours, and
+`push.autoSetupRemote`, and [meld](git.md#meld) for `git difftool` and `git mergetool`. `~/.gitconfig` is yours, and
 its settings win.
 
 The global hooks are in `~/.config/git/hooks`. On every commit they run
 [betterleaks](prek.md#betterleaks), then [prek](prek.md) if the repository has a
 `prek.toml` or `.pre-commit-config.yaml`. Without such a config, the repository's own
-`.git/hooks/pre-commit` runs instead, if there is one.
+`.git/hooks/pre-commit` runs instead, if there is one. All other hooks (`commit-msg`,
+`pre-push`, `post-checkout`, ...) run the repository's own hook in `.git/hooks`, so tools like
+git-lfs keep working.
 
 ## Source
 

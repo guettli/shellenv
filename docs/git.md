@@ -56,10 +56,12 @@ git config --global user.email anna@example.com
 
 ## Compare files with meld { #meld }
 
-[Meld](https://meldmerge.org/) is the best tool to compare files and directories. It shows
-two or three versions side by side, and you copy changes from one side to the other with one
-click. On Ubuntu, also in WSL, install it with `sudo apt install meld`. In WSL on Windows 11,
-Linux GUI apps like meld open in their own window.
+[Meld](https://meldmerge.org/) compares files and directories. It shows two or three versions
+side by side, and you copy changes from one side to the other with one click. On Ubuntu, also
+in WSL, install it with `sudo apt install meld`. In WSL on Windows 11, Linux GUI apps like meld
+open in their own window.
+
+*Meld is my preferred diff tool. — Thomas, author of shellenv*
 
 ```bash
 meld old.conf new.conf      # compare two files

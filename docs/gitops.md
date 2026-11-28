@@ -37,9 +37,14 @@ On your machine:
 
 Now `kubectl get nodes` talks to the server, and the [prompt](prompt.md) shows `☸ prod`.
 
+For a real cluster with several machines, use [RKE2](https://docs.rke2.io/) with
+[Cilium](https://cilium.io/) as the network plugin (`cni: cilium` in RKE2's
+`/etc/rancher/rke2/config.yaml`). RKE2 comes from the same people as k3s and works the same
+way, with a stronger focus on security.
+
 Docker and Podman are still fine to build images and to try something locally.
 
-See the [k3s docs](https://docs.k3s.io/) and the
+See the [k3s docs](https://docs.k3s.io/), the [RKE2 docs](https://docs.rke2.io/) and the
 [Kubernetes docs](https://kubernetes.io/docs/home/) for more, or ask your favorite AI tool.
 
 ## Secrets in git: sops and age { #sops }

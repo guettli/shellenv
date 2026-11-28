@@ -10,6 +10,30 @@ For servers, this can be CI that runs `ansible-playbook` after the merge. For Ku
 like [Argo CD](https://argo-cd.readthedocs.io/) and [Flux](https://fluxcd.io/) watch the
 repository and apply every change.
 
+## Kubernetes, even on a single machine { #kubernetes }
+
+Do you run services in containers? Use Kubernetes, even if you have only one machine. It is
+much better than Docker or Podman with a few scripts around them:
+
+- **You describe the state, Kubernetes keeps it.** YAML files say what should run. That is
+  exactly what GitOps needs: [Flux](https://fluxcd.io/) or [Argo CD](https://argo-cd.readthedocs.io/)
+  apply the repository, and git tells the truth.
+- **It heals itself.** A crashed container is restarted, a failed health check takes it out of
+  traffic, an update rolls out without downtime.
+- **One way for everything.** The same `kubectl`, the same manifests and Helm charts work on
+  one machine and on a big cluster. Certificates, ingress and monitoring come as ready-made
+  packages.
+
+For a single machine, use [k3s](https://k3s.io/): one small binary, a complete Kubernetes,
+ready for production. Install it on the server with Ansible, not by hand
+([look, don't touch](ssh.md#look-dont-touch)). On your machine, `mise use -g kubectl` gives you
+`kubectl`, and the [prompt](prompt.md) shows which cluster it talks to.
+
+Docker and Podman are still fine to build images and to try something locally.
+
+See the [k3s docs](https://docs.k3s.io/) and the
+[Kubernetes docs](https://kubernetes.io/docs/home/) for more, or ask your favorite AI tool.
+
 ## Secrets in git: sops and age { #sops }
 
 GitOps needs secrets, too: the database password for the playbook, the token for the cluster.

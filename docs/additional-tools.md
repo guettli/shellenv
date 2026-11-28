@@ -1,7 +1,10 @@
 # Additional tools
 
-shellenv installs these small helpers too. You don't need them to start. Try them once you
-feel at home in the shell.
+Small helpers for the shell. You don't need them to start. Try them once you feel at home in
+the shell.
+
+!!! shellenv "With shellenv"
+    shellenv installs all tools on this page and sets them up in `~/.bashrc`.
 
 ## zoxide: jump to directories { #zoxide }
 
@@ -28,9 +31,12 @@ quits, Ctrl-C and Ctrl-V copy and paste, and the mouse works.
 micro notes.txt
 ```
 
-shellenv makes micro the default editor (`$EDITOR`), so git opens it for a commit message. In the
-terminal of VS Code, git opens VS Code instead. On a server without micro, use
-[vim](vim.md).
+Programs like git open the editor in `$EDITOR`, for example for a commit message. On a server
+without micro, use [vim](vim.md).
+
+!!! shellenv "With shellenv"
+    shellenv makes micro the default editor (`$EDITOR`). In the terminal of VS Code, it is VS
+    Code instead.
 
 See the [micro docs](https://micro-editor.github.io/help.html) for more, or ask your favorite AI
 tool.
@@ -45,6 +51,6 @@ tldr tar         # how do I pack and unpack an archive?
 tldr rsync
 ```
 
-The examples update by themselves once a week.
+With shellenv, the examples update by themselves once a week.
 
 See the [tldr pages](https://tldr.sh/) for more, or ask your favorite AI tool.

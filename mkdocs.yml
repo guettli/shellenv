@@ -5,6 +5,9 @@ repo_url: https://github.com/guettli/shellenv
 repo_name: guettli/shellenv
 edit_uri: edit/main/docs/
 
+validation:
+  anchors: warn
+
 nav:
   - Start: index.md
   - Setup: setup.md
@@ -47,6 +50,7 @@ theme:
 
 extra_css:
   - stylesheets/postit.css
+  - stylesheets/shellenv-box.css
 
 plugins:
   - search

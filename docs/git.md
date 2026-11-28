@@ -29,11 +29,18 @@ git pull
 VS Code shows all of this in the **Source Control** panel (Ctrl-Shift-G): changed files, diffs,
 commit and push buttons. Use what you like. Both work on the same repository.
 
-!!! tip "Who are you?"
-    git writes your name and email into every commit. `shellenv apply` asks for them if git
-    does not know them yet, and stores them with `git config --global` in `~/.gitconfig`.
-    Every commit shows `Committing as: <email>` (in the editor, or in the terminal with
-    `-m`), so you see which email it uses.
+git writes your name and email into every commit. Set them once:
+
+```bash
+git config --global user.name "Anna Example"
+git config --global user.email anna@example.com
+```
+
+!!! shellenv "With shellenv"
+    - `shellenv apply` asks for your name and email if git does not know them yet.
+    - Every commit shows `Committing as: <email>` (in the editor, or in the terminal with
+      `-m`), so you see which email it uses.
+    - A global git hook checks every commit, see [Checks and CI](checks.md).
 
 ## Git forges { #forges }
 
@@ -52,6 +59,7 @@ umbrella term is **git forge** (or git hosting platform). There are many:
 They all speak git. Clone, branch, commit and push work the same everywhere. Only the web
 interface and the CI configuration differ.
 
-The [prompt](prompt.md) shows the state of your repository: branch, changes, ahead or behind.
+With shellenv, the [prompt](prompt.md) shows the state of your repository: branch, changes,
+ahead or behind.
 
 See the [Pro Git book](https://git-scm.com/book/en/v2) for more, or ask your favorite AI tool.

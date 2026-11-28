@@ -31,7 +31,7 @@ page by page, briefly. Each page links to the upstream docs for the details.
     [Automate it](ssh.md#look-dont-touch).
 
 shellenv changes only your user account. It needs no root and no `sudo`. `shellenv uninstall`
-removes its config files again.
+removes its files and restores the ones from before.
 
 ## Where to go next
 

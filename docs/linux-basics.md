@@ -96,8 +96,9 @@ directory that is on `PATH`, or add its directory to `PATH`.
 
 !!! shellenv "With shellenv"
     shellenv's bashrc (`~/.config/shellenv/bashrc`, loaded at the top of `~/.bashrc`) puts
-    `~/.local/bin`, mise's shims and `~/bin` in front of `PATH`, in this order. [mise](mise.md) then puts your own tools, and the tools of the
-    project you are in, in front of all of them.
+    `~/.local/bin`, mise's shims and `~/bin` in front of `PATH`, in this order.
+    [mise](mise.md) then puts your own tools, and the tools of the project you are in, in
+    front of all of them.
 
 ## Search
 

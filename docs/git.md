@@ -9,8 +9,12 @@ work in your copy, and push your changes back.
 
 ## Five minutes of git
 
-Once: log in to GitHub with `gh auth login` and choose SSH. It uploads your
-[ssh key](ssh.md) to GitHub, so `git clone git@github.com:...` and `git push` work.
+Once: log in to GitHub with [`gh`](https://cli.github.com/) (install it with
+`mise use -g gh`). Run `gh auth login` and choose SSH. It offers to upload your
+[ssh key](ssh.md), or to create one, so `git clone git@github.com:...` and `git push` work.
+
+!!! shellenv "With shellenv"
+    shellenv installs `gh`.
 
 ```bash
 git clone git@github.com:your-org/infra.git   # get a copy of a repository

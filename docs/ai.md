@@ -23,8 +23,8 @@ you safe from it.
   You commit it, so you own it.
 - **Let the checks run.** [prek, betterleaks](prek.md) and [CI](gitops.md#ci) catch the
   mistakes of humans and AIs alike. Do not let an agent commit with `--no-verify`.
-- **Dry runs first.** `ansible-playbook --check --diff`, `kubectl diff`, `prek run --all-files`.
-  Look at what would change before it changes.
+- **Dry runs first.** `ansible-playbook --check --diff`, `kubectl diff -f app.yaml`,
+  `rsync --dry-run`. Look at what would change before it changes.
 - **Keep secrets out.** Not in prompts, not in commits. Use [`.env`](secrets.md), and give an
   agent test credentials, not production ones.
 - **Small steps.** One branch, one change, one pull request. Small diffs are easy to review.

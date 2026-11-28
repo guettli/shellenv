@@ -77,9 +77,8 @@ Scan a whole repository, with its history:
 betterleaks git .
 ```
 
-See [betterleaks.com](https://betterleaks.com) for more, or ask your favorite AI tool.
-
 !!! note "In an emergency"
-    `git commit --no-verify` skips all hooks. Use it rarely. CI runs the checks again anyway.
+    `git commit --no-verify` skips all hooks. Use it rarely. [CI](gitops.md#ci) runs the
+    checks again anyway.
 
-The same checks run again in [CI](gitops.md#ci).
+See [betterleaks.com](https://betterleaks.com) for more, or ask your favorite AI tool.

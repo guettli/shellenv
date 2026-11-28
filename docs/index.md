@@ -5,7 +5,7 @@
 This setup helps you with:
 
 - **DevOps:** automate servers and clusters from the command line, instead of clicking
-- **[GitOps](gitops.md):** the desired state is in git, a pull
+- **[GitOps](gitops.md#gitops):** the desired state is in git, a pull
   request changes it, [CI](gitops.md#ci) checks it
 - **Linux scripting:** [Bash scripts](bash-vs-ansible.md) that stop at the first error, and
   Ansible for many servers

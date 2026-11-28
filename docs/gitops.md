@@ -1,12 +1,12 @@
 # CI/CD and GitOps
 
-**CI** (continuous integration) checks every change. **CD** (continuous delivery) rolls it out.
-**GitOps** means: git decides what runs. Together, a merged pull request is the only way a
+**CI** (continuous integration) checks every change. **CD** (continuous deployment) rolls it
+out. **GitOps** means: git decides what runs. Together, a merged pull request is the only way a
 change reaches production.
 
 ## CI: the same checks on GitHub { #ci }
 
-CI (continuous integration) runs the checks again on a server, for every push and every pull
+CI runs the checks again on a server, for every push and every pull
 request. It catches what the local hooks missed: a commit with `--no-verify`, an edit in the
 GitHub web UI, a colleague without shellenv.
 
@@ -54,34 +54,34 @@ mise use prek betterleaks
 ```
 
 The pull request shows the result: a green check mark, or a red cross. **Red means: do not
-merge.** Click on it to see the log.
-
-The same idea goes further: tests, and `ansible-playbook --check` against a test system.
+merge.** Click on it to see the log. Add more to the script over time: tests, and
+`ansible-playbook --check` against a test system.
 
 See the [GitHub Actions docs](https://docs.github.com/en/actions) for more, or ask your
 favorite AI tool.
 
 ## CD: from git to production { #cd }
 
-CD rolls out what is merged:
+CD rolls out what is merged, automatically:
 
-- **Servers:** CI runs `ansible-playbook` after the merge.
+- **Servers:** CI runs `ansible-playbook` after the merge. Then CI has SSH access to your
+  servers: protect it like production.
 - **Kubernetes:** [Flux](https://fluxcd.io/) or [Argo CD](https://argo-cd.readthedocs.io/) run
   in the cluster, watch the repository and apply every change. They *pull* from git.
 
-CI builds and checks. It may render YAML and commit it (see
-[rendered manifests](serious-infra.md)). It does not run `kubectl apply`, and it has no
-credentials for the cluster. Then a leaked CI token cannot change production.
-
 ## GitOps: git decides what runs { #gitops }
 
-GitOps means: the desired state of your systems is in a git repository. A change is a pull
-request. After review and a green CI, the merge rolls it out, automatically. Nobody changes
-production by hand, so git always tells the truth: what is merged is what runs, and the history
-shows who changed what and why. No more changes via ssh, see
-[look, don't touch](ssh.md#look-dont-touch).
+The desired state of your systems is in a git repository. Nobody changes production by hand,
+so git always tells the truth: what is merged is what runs, and the history shows who changed
+what and why. No more changes via ssh, see [look, don't touch](ssh.md#look-dont-touch).
 
-GitOps is CD done right: the [rollout](#cd) comes from git, and only from git.
+With Flux or Argo CD, CI only builds and checks. It does not run `kubectl apply`, and it has no
+credentials for the cluster. It may render YAML and commit it to the pull request branch, see
+[rendered manifests](serious-infra.md#the-rules). Protect `main`, so every change gets a review.
+Then a leaked CI token cannot change production.
+
+See the [Flux docs](https://fluxcd.io/flux/) and the
+[Argo CD docs](https://argo-cd.readthedocs.io/) for more, or ask your favorite AI tool.
 
 ## Kubernetes, even on a single machine { #kubernetes }
 
@@ -135,7 +135,7 @@ See the [k3s docs](https://docs.k3s.io/), the [RKE2 docs](https://docs.rke2.io/)
 
 ## Secrets in git: sops and age { #sops }
 
-GitOps needs secrets, too: the database password for the playbook, the token for the cluster.
+GitOps needs secrets, too: the database password for the playbook, the API key for an app.
 They cannot stay only in your [`.env`](secrets.md), because CI and Flux need them. So you
 commit them, but encrypted:
 

@@ -79,5 +79,5 @@ tool.
     and the next server does not get it.
 
     The post-it becomes a [script or a playbook](bash-vs-ansible.md), and the playbook becomes
-    a pull request that [CI checks](gitops.md#ci) and [GitOps](gitops.md) rolls out. Then the post-it goes
+    a pull request that [CI checks](gitops.md#ci) and [GitOps](gitops.md#gitops) rolls out. Then the post-it goes
     in the bin.

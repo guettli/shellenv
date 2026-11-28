@@ -129,6 +129,11 @@ func runApplyOrDiff(command string, args []string) int {
 		}
 	}
 
+	if err := removeRetired(homeDir, cacheDir, command); err != nil {
+		fmt.Printf("❌ %v\n", err)
+		hasErrors = true
+	}
+
 	// ~/.gitconfig must exist before `git config --global` writes the
 	// identity, or git would write it into the managed ~/.config/git/config.
 	if gitConfigOK {
@@ -206,10 +211,6 @@ func managedConfigs(homeDir string) []Config {
 			Destination: filepath.Join(homeDir, ".config", "atuin", "config.toml"),
 		},
 		{
-			Source:      "templates/tealdeer/config.toml",
-			Destination: filepath.Join(homeDir, ".config", "tealdeer", "config.toml"),
-		},
-		{
 			Source:      "templates/tmux/tmux.conf",
 			Destination: filepath.Join(homeDir, ".tmux.conf"),
 		},
@@ -272,4 +273,32 @@ func prompt(in *bufio.Reader, out io.Writer, question, def string) (string, erro
 		return def, nil
 	}
 	return line, nil
+}
+
+// retiredConfigs are files that older shellenv versions managed. apply and
+// uninstall remove them, but only if they are unchanged since shellenv wrote
+// them (the cache still has that version). Their templates are gone.
+func retiredConfigs(homeDir string) []Config {
+	return []Config{
+		{
+			Source:      "templates/tealdeer/config.toml",
+			Destination: filepath.Join(homeDir, ".config", "tealdeer", "config.toml"),
+		},
+	}
+}
+
+func removeRetired(homeDir, cacheDir, command string) error {
+	for _, c := range retiredConfigs(homeDir) {
+		if _, err := os.Stat(cacheFileFor(c, cacheDir)); os.IsNotExist(err) {
+			continue // shellenv never wrote it
+		}
+		if command != "apply" {
+			fmt.Printf("🗑  would remove %s (no longer used)\n", tildePath(c.Destination))
+			continue
+		}
+		if err := uninstallFile(c, cacheDir); err != nil {
+			return fmt.Errorf("%s: %w", tildePath(c.Destination), err)
+		}
+	}
+	return nil
 }

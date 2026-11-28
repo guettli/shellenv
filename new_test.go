@@ -545,3 +545,29 @@ func TestMiseUpdateHint(t *testing.T) {
 		}
 	}
 }
+
+// apply removes a file that an older shellenv managed, if it is unchanged,
+// and keeps it if the user edited it.
+func TestRemoveRetired(t *testing.T) {
+	for _, edited := range []bool{false, true} {
+		home := t.TempDir()
+		cacheDir := cacheDirFor(home)
+		c := retiredConfigs(home)[0]
+		mustWrite(t, cacheFileFor(c, cacheDir), "old\n")
+		body := "old\n"
+		if edited {
+			body = "mine\n"
+		}
+		mustWrite(t, c.Destination, body)
+		if err := removeRetired(home, cacheDir, "apply"); err != nil {
+			t.Fatal(err)
+		}
+		_, err := os.Stat(c.Destination)
+		if edited && err != nil {
+			t.Error("edited retired file was removed")
+		}
+		if !edited && !os.IsNotExist(err) {
+			t.Error("unchanged retired file was not removed")
+		}
+	}
+}

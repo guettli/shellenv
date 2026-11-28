@@ -145,8 +145,6 @@ man tar         # the full manual. q quits.
 tar --help      # most commands print their options
 ```
 
-Short examples instead of the full manual: [tldr](additional-tools.md#tealdeer).
-
 !!! tip "Ask AI"
     AI tools know the Linux basics very well. Ask them: "What does `tar -xzf` do?", "Why does
     this command fail?", "Write a script that finds all log files older than 30 days." Read the

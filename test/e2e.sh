@@ -19,7 +19,7 @@ export PATH="$HOME/.local/bin:$PATH"
 grep -q 'alias old=yes' "$HOME/.local/state/shellenv/backup$rc"
 
 # The new interactive shell has the tools.
-tools="starship atuin zoxide fzf bat micro rg fd tldr prek betterleaks gh"
+tools="starship atuin fzf bat micro rg fd prek betterleaks gh"
 bash -ic "command -v $tools && type z && alias ll" </dev/null
 
 # A second apply changes nothing.

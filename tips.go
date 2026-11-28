@@ -18,7 +18,6 @@ Files and text
   fd <name>       Find files by name
   micro <file>    Simple editor: Ctrl-S saves, Ctrl-Q quits, Ctrl-C/Ctrl-V work
   code .          Open this directory in VS Code
-  tldr <command>  Short examples for a command ("tldr tar")
   toClipboard     Copy piped output: "rg -l TODO | toClipboard"
   fromClipboard   Print the clipboard
 

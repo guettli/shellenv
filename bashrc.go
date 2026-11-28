@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // ~/.bashrc belongs to the user. shellenv keeps its settings in its own file
@@ -35,7 +36,12 @@ func bashrcBlock() string {
 }
 
 func hasBashrcBlock(b []byte) bool {
-	return bytes.Contains(b, []byte(bashrcBlockStart))
+	return bytes.Contains(b, []byte(bashrcBlockStart)) && bytes.Contains(b, []byte(bashrcBlockEnd))
+}
+
+// halfBlock: one marker is there, the other is gone. Edited by hand.
+func halfBlock(b []byte) bool {
+	return bytes.Contains(b, []byte(bashrcBlockStart)) != bytes.Contains(b, []byte(bashrcBlockEnd))
 }
 
 // isLegacyBashrc: ~/.bashrc was written by an older shellenv, which managed
@@ -63,15 +69,19 @@ func ensureBashrc(homeDir, cacheDir, command string) error {
 		return nil
 	}
 	var current []byte
+	mode := os.FileMode(0644)
 	if exists {
 		if current, err = os.ReadFile(rc); err != nil {
 			return err
 		}
+		mode = info.Mode().Perm()
 	}
 
 	switch {
 	case exists && isLegacyBashrc(current):
 		return migrateLegacyBashrc(rc, current, cacheDir, command)
+	case halfBlock(current):
+		return fmt.Errorf("the shellenv block in %s is broken (one of the lines %q and %q is missing). Delete what is left of it, then run apply again", rc, bashrcBlockStart, bashrcBlockEnd)
 	case hasBashrcBlock(current):
 		fmt.Printf("   unchanged %s\n", rc)
 		return nil
@@ -84,7 +94,7 @@ func ensureBashrc(homeDir, cacheDir, command string) error {
 	if !exists {
 		base = readSkel()
 	}
-	if err := writeFileAtomic(rc, withBlock(base), 0644); err != nil {
+	if err := writeFileAtomic(rc, withBlock(base), mode); err != nil {
 		return err
 	}
 	fmt.Printf("✅ Added the shellenv block to %s\n", rc)
@@ -95,22 +105,38 @@ func migrateLegacyBashrc(rc string, current []byte, cacheDir, command string) er
 	legacy := Config{Source: legacyBashrcSource, Destination: rc}
 	cacheFile := cacheFileFor(legacy, cacheDir)
 	cached, _ := os.ReadFile(cacheFile)
-	edited := !bytes.Equal(current, cached)
 	bak := backupPath(cacheDir, rc)
 	original, origErr := os.ReadFile(bak)
+	if origErr == nil && isLegacyBashrc(original) {
+		origErr = os.ErrNotExist // a backup of an old managed file: not the user's
+	}
+
+	// Lines an installer appended to the old file (what the old version moved
+	// to ~/.bashrc.local) are kept. Other edits: save the old file.
+	var tail []byte
+	edited := !bytes.Equal(current, cached)
+	if edited && len(cached) > 0 && bytes.HasPrefix(current, cached) {
+		tail, edited = current[len(cached):], false
+	}
 
 	if command != "apply" {
 		if origErr == nil {
-			fmt.Printf("➕ would give you back your own %s (from %s), plus the shellenv block\n", rc, tildePath(bak))
+			fmt.Printf("➕ would give you back your own %s (from %s), with the shellenv block on top\n", rc, tildePath(bak))
 		} else {
-			fmt.Printf("➕ would replace %s by the default bashrc, plus the shellenv block\n", rc)
+			fmt.Printf("➕ would replace %s by the default bashrc, with the shellenv block on top\n", rc)
 		}
 		return nil
 	}
 
 	if edited {
-		saved, err := backupFile(cacheDir, rc)
-		if err != nil {
+		saved := bak
+		if _, err := os.Lstat(saved); err == nil {
+			saved += "." + time.Now().Format("20060102-150405.000000000")
+		}
+		if err := os.MkdirAll(filepath.Dir(saved), 0755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(saved, current, 0600); err != nil {
 			return err
 		}
 		fmt.Printf("   Your edited %s was saved to %s. Copy what you need back into ~/.bashrc.\n", tildePath(rc), tildePath(saved))
@@ -119,6 +145,9 @@ func migrateLegacyBashrc(rc string, current []byte, cacheDir, command string) er
 	if origErr == nil {
 		base = original
 	}
+	if len(bytes.TrimSpace(tail)) > 0 {
+		base = append(append([]byte{}, base...), tail...)
+	}
 	if err := writeFileAtomic(rc, withBlock(base), 0644); err != nil {
 		return err
 	}
@@ -126,10 +155,11 @@ func migrateLegacyBashrc(rc string, current []byte, cacheDir, command string) er
 		if err := os.Remove(bak); err != nil {
 			return err
 		}
-		fmt.Printf("✅ %s is yours again: your old version is back, plus the shellenv block\n", rc)
+		fmt.Printf("✅ %s is yours again: your old version is back, with the shellenv block on top\n", rc)
 	} else {
-		fmt.Printf("✅ %s is yours now: the default bashrc, plus the shellenv block\n", rc)
+		fmt.Printf("✅ %s is yours now: the default bashrc, with the shellenv block on top\n", rc)
 	}
+	fmt.Println("   Your lines below the block win over shellenv's settings.")
 	if err := os.Remove(cacheFile); err != nil && !os.IsNotExist(err) {
 		return err
 	}
@@ -144,15 +174,19 @@ func readSkel() []byte {
 	return b
 }
 
+// withBlock puts the block on top of base: then shellenv's PATH also reaches
+// non-interactive shells (`ssh host cmd`; the default bashrc stops early
+// there), and the user's own lines below win.
 func withBlock(base []byte) []byte {
-	out := append([]byte{}, base...)
-	if len(out) > 0 {
+	out := []byte(bashrcBlock())
+	if len(base) > 0 {
+		out = append(out, '\n')
+		out = append(out, base...)
 		if !bytes.HasSuffix(out, []byte("\n")) {
 			out = append(out, '\n')
 		}
-		out = append(out, '\n')
 	}
-	return append(out, bashrcBlock()...)
+	return out
 }
 
 // removeBashrcBlock is for uninstall: it removes the block from ~/.bashrc.
@@ -178,6 +212,9 @@ func removeBashrcBlock(homeDir, cacheDir string) error {
 	}
 	out, ok := cutBlock(b)
 	if !ok {
+		if halfBlock(b) {
+			fmt.Printf("   ~/.bashrc has a broken shellenv block: remove what is left of it yourself\n")
+		}
 		return nil
 	}
 	if err := writeFileAtomic(rc, out, info.Mode().Perm()); err != nil {
@@ -187,8 +224,8 @@ func removeBashrcBlock(homeDir, cacheDir string) error {
 	return nil
 }
 
-// cutBlock removes the shellenv block, and the empty line withBlock put in
-// front of it.
+// cutBlock removes the shellenv block, and the empty line withBlock put
+// after it.
 func cutBlock(b []byte) ([]byte, bool) {
 	start := bytes.Index(b, []byte(bashrcBlockStart))
 	if start < 0 {
@@ -202,9 +239,8 @@ func cutBlock(b []byte) ([]byte, bool) {
 	if end < len(b) && b[end] == '\n' {
 		end++
 	}
-	head := b[:start]
-	if bytes.HasSuffix(head, []byte("\n\n")) {
-		head = head[:len(head)-1]
+	if end < len(b) && b[end] == '\n' {
+		end++
 	}
-	return append(append([]byte{}, head...), b[end:]...), true
+	return append(append([]byte{}, b[:start]...), b[end:]...), true
 }

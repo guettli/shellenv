@@ -4,7 +4,7 @@ Small helpers for the shell. You don't need them to start. Try them once you fee
 the shell.
 
 !!! shellenv "With shellenv"
-    shellenv installs all tools on this page and sets them up in `~/.bashrc`.
+    shellenv installs all tools on this page and sets them up in shellenv's bashrc.
 
 ## micro: a simple editor in the terminal { #micro }
 

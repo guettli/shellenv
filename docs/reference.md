@@ -26,7 +26,7 @@ stops and shows you the diff. Put your own settings here instead:
 Need more on your `PATH`, for example `~/go/bin` for `go install`? Add
 `export PATH="$HOME/go/bin:$PATH"` to `~/.bashrc`.
 
-Put your lines **below** the shellenv block, so they win over shellenv's settings. Installers
+The block is at the top. Your lines below it win over shellenv's settings. Installers
 like conda or sdkman append lines to `~/.bashrc`, too. That is fine: shellenv leaves them
 alone.
 

@@ -178,7 +178,7 @@ func checkManagedFiles(d *doctor, homeDir string) {
 		d.warn("shellenv apply", "out of date: %s", strings.Join(outdated, ", "))
 	}
 	if len(edited) > 0 {
-		d.warn("shellenv diff   (shows the changes)\nMove your own settings to ~/.bashrc",
+		d.warn("shellenv diff   (shows the changes)\nMove your own settings to ~/.bashrc (bash) or ~/.gitconfig (git)",
 			"edited by hand (apply will stop): %s", strings.Join(edited, ", "))
 	}
 	if len(missing)+len(outdated)+len(edited) == 0 {

@@ -519,7 +519,7 @@ func TestBashrcBlock(t *testing.T) {
 		}
 	}
 	got := readFile(t, rc)
-	if !strings.HasPrefix(got, mine) || strings.Count(got, bashrcBlockStart) != 1 {
+	if !strings.HasPrefix(got, bashrcBlockStart) || !strings.HasSuffix(got, mine) || strings.Count(got, bashrcBlockStart) != 1 {
 		t.Fatalf("~/.bashrc = %q", got)
 	}
 	mustWrite(t, rc, got+"export FROM_INSTALLER=1\n")
@@ -544,7 +544,7 @@ func TestBashrcFromSkel(t *testing.T) {
 	if err := ensureBashrc(home, cacheDirFor(home), "apply"); err != nil {
 		t.Fatal(err)
 	}
-	if got := readFile(t, filepath.Join(home, ".bashrc")); !strings.HasPrefix(got, "# skel\n\n"+bashrcBlockStart) {
+	if got := readFile(t, filepath.Join(home, ".bashrc")); got != bashrcBlock()+"\n# skel\n" {
 		t.Errorf("~/.bashrc = %q", got)
 	}
 }
@@ -561,6 +561,7 @@ func TestBashrcMigratesLegacy(t *testing.T) {
 		{"backup", "alias orig=1\n", false, false},
 		{"no backup", "", false, true},
 		{"edited", "alias orig=1\n", true, false},
+		{"appended", "alias orig=1\n", false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			withSkel(t, "# skel\n")
@@ -574,7 +575,10 @@ func TestBashrcMigratesLegacy(t *testing.T) {
 			}
 			current := old
 			if tc.edited {
-				current += "export MINE=1\n"
+				current = managedHeader + "export MINE=1\n# old managed body\n"
+			}
+			if tc.name == "appended" {
+				current += "export CONDA=1\n"
 			}
 			mustWrite(t, rc, current)
 			if err := ensureBashrc(home, cacheDir, "apply"); err != nil {
@@ -585,11 +589,14 @@ func TestBashrcMigratesLegacy(t *testing.T) {
 			if tc.wantSkel {
 				want = "# skel\n"
 			}
-			if !strings.HasPrefix(got, want) || !hasBashrcBlock([]byte(got)) || isLegacyBashrc([]byte(got)) {
+			if !strings.HasPrefix(got, bashrcBlockStart) || !strings.Contains(got, want) || isLegacyBashrc([]byte(got)) {
 				t.Errorf("~/.bashrc = %q", got)
 			}
 			if _, err := os.Stat(cacheFileFor(Config{Source: legacyBashrcSource}, cacheDir)); !os.IsNotExist(err) {
 				t.Error("legacy cache entry not removed")
+			}
+			if tc.name == "appended" && !strings.HasSuffix(got, "export CONDA=1\n") {
+				t.Errorf("appended line not kept: %q", got)
 			}
 			if tc.edited {
 				matches, _ := filepath.Glob(backupPath(cacheDir, rc) + ".*")

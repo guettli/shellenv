@@ -17,7 +17,8 @@ $ rg ntp_server        # output as configured by shellenv
 roles/ntp/defaults/main.yml:3:1:ntp_server: ntp1.example.com
 ```
 
-This works for `rg`, error messages, ShellCheck, Ansible and test output. No copying of paths,
+This works for error messages, ShellCheck, Ansible, test output, and `rg` as shellenv sets it
+up. No copying of paths,
 no searching for the line. You will love this every day.
 
 !!! note "Do real pros use vi?"

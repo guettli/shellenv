@@ -59,6 +59,7 @@ umbrella term is **git forge** (or git hosting platform). There are many:
 They all speak git. Clone, branch, commit and push work the same everywhere. Only the web
 interface and the CI configuration differ.
 
-The [prompt](prompt.md) shows the state of your repository: branch, changes, ahead or behind.
+With shellenv, the [prompt](prompt.md) shows the state of your repository: branch, changes,
+ahead or behind.
 
 See the [Pro Git book](https://git-scm.com/book/en/v2) for more, or ask your favorite AI tool.

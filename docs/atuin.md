@@ -5,8 +5,9 @@ Plain bash keeps your history too: Ctrl-R searches it backwards, one match at a 
 all terminals, with the matches shown as you type.
 
 !!! shellenv "With shellenv"
-    shellenv installs Atuin and binds it to Ctrl-R. The keys and settings on this page are
-    shellenv's configuration, in `~/.config/atuin/config.toml`.
+    shellenv installs Atuin and binds it to Ctrl-R, but not to the Up arrow (in `~/.bashrc`).
+    The keys and settings on this page are shellenv's configuration, in
+    `~/.config/atuin/config.toml`.
 
 | Key | What it does |
 | --- | --- |

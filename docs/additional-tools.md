@@ -51,6 +51,6 @@ tldr tar         # how do I pack and unpack an archive?
 tldr rsync
 ```
 
-The examples update by themselves once a week.
+With shellenv, the examples update by themselves once a week.
 
 See the [tldr pages](https://tldr.sh/) for more, or ask your favorite AI tool.

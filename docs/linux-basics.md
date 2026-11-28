@@ -3,11 +3,9 @@
 The shell is a program that runs your commands. On most Linux systems, it is **bash**. Type a
 command, press Enter, read the output.
 
-Plain text on these pages is true on every Linux. Boxes like this one show what shellenv sets
-up for you:
-
 !!! shellenv "With shellenv"
-    shellenv sets up bash for you, with the tools and settings in these boxes.
+    Plain text on these pages is true without shellenv. Boxes like this one show what shellenv
+    sets up for you.
 
 ## Moving around
 
@@ -78,11 +76,8 @@ sudo apt update && sudo apt upgrade   # update all system packages (Ubuntu, Debi
 sudo apt install copyq                # install a package
 ```
 
-You need `sudo` for system packages only. Tools in your home directory need no `sudo`.
-
-!!! shellenv "With shellenv"
-    shellenv and the tools from [mise](mise.md) live in your home directory. They need no
-    `sudo`.
+You need `sudo` for system packages only. Tools in your home directory, like shellenv and the
+tools from [mise](mise.md), need no `sudo`.
 
 ## PATH: where the shell finds commands
 
@@ -99,8 +94,9 @@ type -a python3               # all of them, first one wins
 directory that is on `PATH`, or add its directory to `PATH`.
 
 !!! shellenv "With shellenv"
-    shellenv puts `~/.local/bin`, `~/bin` and mise's tools in front of `PATH`, in
-    `~/.bashrc`. [mise](mise.md) then adds the tools of the project you are in.
+    `~/.bashrc` puts `~/.local/bin`, mise's shims and `~/bin` in front of `PATH`, in this
+    order. [mise](mise.md) then puts your tools and the tools of the project you are in in
+    front of all of them.
 
 ## Search
 
@@ -131,12 +127,12 @@ fd -HI env                 # include hidden and ignored files, like .env
 The `|` sends the output of one command to the next one. That is how small tools do big jobs:
 
 ```bash
-ls -l | rg 2026                   # only the lines with "2026"
-rg -l TODO | wc -l                # how many files have a TODO?
-env | rg -i proxy                 # which proxy variables are set?
+ls -l | grep 2026                 # only the lines with "2026"
+grep -rl TODO . | wc -l           # how many files have a TODO?
+env | grep -i proxy               # which proxy variables are set?
 ```
 
-`>` writes the output to a file, `>>` appends to it: `rg error app.log > errors.txt`
+`>` writes the output to a file, `>>` appends to it: `grep error app.log > errors.txt`
 
 ## Help
 
@@ -145,8 +141,7 @@ man tar         # the full manual. q quits.
 tar --help      # most commands print their options
 ```
 
-Short examples instead of the full manual: [tldr](additional-tools.md#tealdeer), installed by
-shellenv.
+Short examples instead of the full manual: [tldr](additional-tools.md#tealdeer).
 
 !!! tip "Ask AI"
     AI tools know the Linux basics very well. Ask them: "What does `tar -xzf` do?", "Why does
@@ -167,6 +162,6 @@ it back. Use it for long jobs on a server, and for an
     shellenv installs tmux and turns on the mouse: click a pane, scroll with the wheel. To
     select text for copying, hold Shift while you drag.
 
-    More small helpers that shellenv installs: [Additional tools](additional-tools.md).
+More small helpers: [Additional tools](additional-tools.md).
 
 See the linked pages for more, or ask your favorite AI tool.

@@ -5,9 +5,9 @@ state your work is in, before you type the next command.
 
 !!! shellenv "With shellenv"
     shellenv sets up [Starship](https://starship.rs/), configured to show only what matters
-    right now. The rest of this page explains that configuration.
-
-
+    right now. The rest of this page explains that configuration, in
+    `~/.config/starship.toml`. Language versions (Python, Node.js, Go) and Google Cloud are
+    switched off, to keep the prompt calm.
 
 ```text
 ☸ prod-cluster in infra on 🌱 fix-ntp-server [m untracked]
@@ -39,9 +39,5 @@ What the brackets tell you (the git words are explained on the next pages, see [
 | `stashes` | You have stashed changes (`git stash list`) |
 
 Signs combine: `[m+ untracked]` means modified, staged and new files.
-
-!!! shellenv "With shellenv"
-    Language versions (Python, Node.js, Go) and the cloud account are switched off, to keep
-    the prompt calm. The config is in `~/.config/starship.toml`, which shellenv manages.
 
 See the [Starship docs](https://starship.rs/config/) for more, or ask your favorite AI tool.

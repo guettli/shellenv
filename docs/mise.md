@@ -8,8 +8,8 @@ It changes your [`PATH`](linux-basics.md#path-where-the-shell-finds-commands): t
 directories where the shell looks for commands.
 
 !!! shellenv "With shellenv"
-    shellenv installs mise, activates it in `~/.bashrc`, and uses it to install all its own
-    tools.
+    shellenv installs mise, activates it in `~/.bashrc`, puts mise's *shims* on `PATH`, and
+    uses mise to install all its own tools.
 
 ## Three levels
 
@@ -69,11 +69,7 @@ Python 3.12.3
 
 The project's [environment variables](#environment-variables-and-tasks) come and go the same
 way. You never activate anything by hand. This needs `mise activate` in your `~/.bashrc`, see
-the [mise docs](https://mise.jdx.dev/getting-started.html).
-
-!!! shellenv "With shellenv"
-    shellenv sets this up in `~/.bashrc` for you. It also puts mise's *shims* on `PATH`, see
-    the note below.
+the [mise docs](https://mise.jdx.dev/getting-started.html). shellenv does that for you.
 
 !!! note "Scripts and agents"
     This happens in your interactive shell. A script or an AI agent that runs `bash -c ...`

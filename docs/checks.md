@@ -43,16 +43,16 @@ The local betterleaks hook scans only staged changes, so [CI](#ci) needs its own
 example [ansible-lint](https://ansible.readthedocs.io/projects/lint/) or
 [shellcheck](https://www.shellcheck.net/).
 
-Without shellenv, run `prek install` once per repository, so git runs the hooks.
-
 ```bash
+prek install            # once per repository: git runs the hooks from now on
 prek run --all-files    # check all files, not only the changed ones
 ```
 
 !!! shellenv "With shellenv"
     shellenv sets a global git hook, so prek runs in **every** repository that has a config.
-    You do not need `prek install`. The hook runs betterleaks anyway, so the local betterleaks
-    hook above is for colleagues without shellenv.
+    You do not need `prek install`. The hook also runs betterleaks on every commit, also
+    without a prek config. So the local betterleaks hook above is for colleagues without
+    shellenv.
 
 See the [prek docs](https://prek.j178.dev/) for more, or ask your favorite AI tool.
 
@@ -64,10 +64,6 @@ look like. Before a commit, it scans the staged changes:
 ```bash
 betterleaks git --pre-commit --staged --redact
 ```
-
-!!! shellenv "With shellenv"
-    shellenv's global git hook runs betterleaks on **every** commit, in every repository, also
-    without a prek config.
 
 If it finds something, the commit stops. Move the secret to [`.env`](secrets.md), then commit
 again.

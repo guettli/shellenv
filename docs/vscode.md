@@ -18,20 +18,23 @@ When a command prints a file name with a line number, Ctrl-click it (Cmd-click o
 VS Code opens the file at that line:
 
 ```text
-$ rg ntp_server
-roles/ntp/defaults/main.yml:3:1:ntp_server: ntp1.example.com
+$ grep -rn ntp_server roles
+roles/ntp/defaults/main.yml:3:ntp_server: ntp1.example.com
 ```
 
-This works for error messages, ShellCheck, Ansible and test output. No copying of paths, no
+This works for `grep -n`, `rg`, error messages, ShellCheck, Ansible and test output. No copying of paths, no
 searching for the line. You will love this every day.
 
 - **Ctrl-F** searches the output of the terminal.
 - **`reset; ./run-tests.sh`** clears the terminal first, so you see only the last run.
 - **Ctrl-J** shows and hides the terminal. *View: Toggle Maximized Panel* makes it full size.
+- *Terminal: Run Recent Command* (in the command palette) runs a command again, without typing
+  it.
 
 !!! shellenv "With shellenv"
-    `rg` prints `file:line:column`, so its results are links, too. In the VS Code terminal,
-    git opens VS Code for a commit message (`$EDITOR`).
+    `rg` prints `file:line:column` on one line, so each line of its output is a full link,
+    easy to click and to copy. In the VS Code terminal, git opens VS Code for a commit message
+    (`$EDITOR`).
 
 ## Keys worth learning { #keys }
 
@@ -42,15 +45,16 @@ letters of what you want, for example "copy rel" for *Copy Relative Path of Acti
 | --- | --- |
 | Ctrl-Shift-P | Command palette: every command, searchable |
 | Ctrl-P | Open a file by typing parts of its name |
+| Ctrl-R | Open a recent folder, also a WSL one |
 | Ctrl-Shift-F | Search in all files. Ctrl-H replaces in this file |
 | Ctrl-G | Go to line |
 | Ctrl-Shift-G | Source control: changed files, diffs, commit |
 | Ctrl-B | Hide the side bar: full width for the file |
 | Ctrl-/ | Comment or uncomment the selected lines |
-| F2 | Rename a symbol everywhere |
 | Ctrl-. | Quick fix for the problem under the cursor |
 
-On macOS, use Cmd instead of Ctrl.
+On macOS, most keys use Cmd instead of Ctrl. Some keys differ on non-US keyboards: the command
+palette shows the right key next to each command.
 
 ## Extensions { #extensions }
 

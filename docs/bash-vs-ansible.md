@@ -23,7 +23,7 @@ set -Eeuo pipefail
 ```
 
 `set -Eeuo pipefail` stops the script at the first error, at an unset variable, and at a failed
-command in a pipe. The `trap` tells you which line failed. See
+command in a pipe. When a command fails, the `trap` prints the line and exits with code 3. See
 [bash-strict-mode](https://github.com/guettli/bash-strict-mode) for why. Check your scripts with [shellcheck](https://www.shellcheck.net/).
 
 ## Ansible

@@ -16,8 +16,7 @@ Do you run services in containers? Use Kubernetes, even if you have only one mac
 much better than Docker or Podman with a few scripts around them:
 
 - **You describe the state, Kubernetes keeps it.** YAML files say what should run. That is
-  exactly what GitOps needs: [Flux](https://fluxcd.io/) or [Argo CD](https://argo-cd.readthedocs.io/)
-  apply the repository, and git tells the truth.
+  exactly what GitOps needs: Flux or Argo CD apply them from the repository.
 - **It heals itself.** A crashed container is restarted, a failed health check takes it out of
   traffic, an update rolls out without downtime.
 - **One way for everything.** The same `kubectl`, the same manifests and Helm charts work on
@@ -26,8 +25,17 @@ much better than Docker or Podman with a few scripts around them:
 
 For a single machine, use [k3s](https://k3s.io/): one small binary, a complete Kubernetes,
 ready for production. Install it on the server with Ansible, not by hand
-([look, don't touch](ssh.md#look-dont-touch)). On your machine, `mise use -g kubectl` gives you
-`kubectl`, and the [prompt](prompt.md) shows which cluster it talks to.
+([look, don't touch](ssh.md#look-dont-touch)), for example with
+[k3s-ansible](https://github.com/k3s-io/k3s-ansible).
+
+On your machine:
+
+1. `mise use -g kubectl` installs `kubectl`.
+2. Copy `/etc/rancher/k3s/k3s.yaml` from the server to `~/.kube/config`. In that file, change
+   `127.0.0.1` to the server's name.
+3. Give the cluster a name: `kubectl config rename-context default prod`.
+
+Now `kubectl get nodes` talks to the server, and the [prompt](prompt.md) shows `☸ prod`.
 
 Docker and Podman are still fine to build images and to try something locally.
 

@@ -1,10 +1,7 @@
-# ssh and vim
+# ssh
 
 From time to time, you need to reach a server: to read a log, to check a config, to see why
-something fails. For that, you use `ssh`. On the server, often only `vi` is installed to look at
-a file.
-
-## ssh
+something fails. For that, you use `ssh`.
 
 ```bash
 ssh admin@web01.example.com      # log in to a server
@@ -68,25 +65,6 @@ free -h                           # free memory
 
 See the [OpenSSH manual](https://www.openssh.com/manual.html) for more, or ask your favorite AI
 tool.
-
-## vim
-
-`vi` (or `vim`) is on almost every server. It has modes, which confuses everyone the first
-time. You need only this:
-
-| Keys | What it does |
-| --- | --- |
-| `vim file.conf` | Open the file. You are in *normal* mode: keys are commands, not text |
-| `/word` then Enter | Search for "word". `n` jumps to the next match |
-| `i` | *Insert* mode: now you type text |
-| `Esc` | Back to normal mode |
-| `:wq` then Enter | Save and quit |
-| `:q!` then Enter | Quit without saving. Your way out when you are lost |
-
-To only read a file, `less file.conf` is simpler: `/word` searches, `q` quits.
-
-See the [vim docs](https://www.vim.org/docs.php) (or run `vimtutor`) for more, or ask your
-favorite AI tool.
 
 ## Look, don't touch { #look-dont-touch }
 

@@ -28,7 +28,7 @@ page by page, briefly. Each page links to the upstream docs for the details.
 
 !!! tip "The one rule"
     Looking at a server via ssh is OK. Changing things by hand is not.
-    [Automate it](ssh-and-vim.md#look-dont-touch).
+    [Automate it](ssh.md#look-dont-touch).
 
 shellenv changes only your user account. It needs no root and no `sudo`. You can undo it with
 `shellenv uninstall`.

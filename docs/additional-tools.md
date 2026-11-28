@@ -30,7 +30,7 @@ micro notes.txt
 
 shellenv makes micro the default editor (`$EDITOR`), so git opens it for a commit message. In the
 terminal of VS Code, git opens VS Code instead. On a server without micro, use
-[vim](ssh-and-vim.md#vim).
+[vim](vim.md).
 
 See the [micro docs](https://micro-editor.github.io/help.html) for more, or ask your favorite AI
 tool.

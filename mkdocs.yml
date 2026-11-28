@@ -18,8 +18,8 @@ nav:
   - Git: git.md
   - mise: mise.md
   - Secrets in .env: secrets.md
-  - Checks and CI: checks.md
-  - GitOps: gitops.md
+  - Checks: checks.md
+  - CI/CD and GitOps: gitops.md
   - Bash or Ansible?: bash-vs-ansible.md
   - Serious infrastructure: serious-infra.md
   - Working with AI: ai.md

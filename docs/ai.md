@@ -21,7 +21,7 @@ you safe from it.
 
 - **Read the diff before you commit.** `git diff`, or the Source Control panel in VS Code.
   You commit it, so you own it.
-- **Let the checks run.** [prek, betterleaks](checks.md) and [CI](checks.md#ci) catch the
+- **Let the checks run.** [prek, betterleaks](checks.md) and [CI](gitops.md#ci) catch the
   mistakes of humans and AIs alike. Do not let an agent commit with `--no-verify`.
 - **Dry runs first.** `ansible-playbook --check --diff`, `kubectl diff`, `terraform plan`.
   Look at what would change before it changes.

@@ -39,16 +39,29 @@ Host *
     AddKeysToAgent yes
 ```
 
-Then the ssh agent keeps the unlocked key after the first use. If ssh says it cannot connect to
-the agent, start one with `eval "$(ssh-agent)"` (put the line in `~/.bashrc.local` to do it in
-every terminal).
+Then the ssh agent keeps the unlocked key after the first use. Linux desktops start an agent
+for you. On WSL and on servers there is often none, and ssh keeps asking. Then add this to
+`~/.bashrc.local`: it starts one agent and every terminal uses it.
+
+```bash
+# One ssh agent for all terminals
+ssh-add -l >/dev/null 2>&1
+if [ $? -eq 2 ]; then   # 2: no agent reachable
+    export SSH_AUTH_SOCK="$HOME/.ssh/agent.sock"
+    ssh-add -l >/dev/null 2>&1
+    if [ $? -eq 2 ]; then
+        rm -f "$SSH_AUTH_SOCK"
+        eval "$(ssh-agent -a "$SSH_AUTH_SOCK")" >/dev/null
+    fi
+fi
+```
 
 **On the server, read before you think:**
 
 ```bash
 systemctl status nginx            # is the service running? the last log lines
 journalctl -u nginx -f            # follow its log (Ctrl-C stops)
-tail -f /var/log/syslog           # follow a log file
+sudo tail -f /var/log/nginx/error.log   # follow a log file
 df -h                             # free disk space
 free -h                           # free memory
 ```

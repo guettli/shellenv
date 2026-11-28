@@ -19,7 +19,8 @@ Files and text
   micro <file>    Simple editor: Ctrl-S saves, Ctrl-Q quits, Ctrl-C/Ctrl-V work
   code .          Open this directory in VS Code
   tldr <command>  Short examples for a command ("tldr tar")
-  ... | toClipboard   Copy the output to the clipboard (fromClipboard pastes)
+  toClipboard     Copy piped output: "rg -l TODO | toClipboard"
+  fromClipboard   Print the clipboard
 
 Git
   gh auth login   Log in to GitHub once (uploads your ssh key)

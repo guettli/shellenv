@@ -24,6 +24,9 @@ these files:
 | `~/.gitconfig` | Your git settings. They win over the managed ones |
 | `~/.config/mise/config.toml` | Your own tools (`mise use -g <tool>`) |
 
+Need more on your `PATH`, for example `~/go/bin` for `go install`? Add
+`export PATH="$HOME/go/bin:$PATH"` to `~/.bashrc.local`.
+
 Installers like conda or sdkman append lines to `~/.bashrc`. The next `apply` moves those lines
 to `~/.bashrc.local`, so they keep working.
 

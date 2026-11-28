@@ -37,8 +37,8 @@ hooks = [
 ]
 ```
 
-shellenv's global hook runs betterleaks anyway. The local betterleaks hook is for
-[CI](#ci) and for colleagues without shellenv.
+shellenv's global hook runs betterleaks anyway. The local betterleaks hook is for colleagues
+without shellenv. It scans only staged changes, so [CI](#ci) needs its own scan.
 
 `prek util list-builtins` lists the built-in hooks. Others come from git repositories, for
 example [ansible-lint](https://ansible.readthedocs.io/projects/lint/) or
@@ -100,6 +100,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5   # installs the tools from the project's mise.toml
       - run: prek run --all-files
+      - run: betterleaks dir . --redact --no-banner   # secrets in any file
 ```
 
 CI has no shellenv, so the project's `mise.toml` must list the tools. Run this once in the

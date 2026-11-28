@@ -17,9 +17,9 @@ git commit -m "Use the new NTP server"         # save it, with a message
 git push                                       # send the branch to GitHub
 ```
 
-On GitHub, open a **pull request** for your branch (or in the terminal: `gh pr create`). A colleague reviews it, [CI](checks.md#ci)
-runs the checks, then you merge it into `main`. Before you start the next change, get the
-newest `main`:
+On GitHub, open a **pull request** for your branch (in the terminal: `gh pr create`). A
+colleague reviews it, [CI](checks.md#ci) runs the checks, then you merge it into `main`. Before
+you start the next change, get the newest `main`:
 
 ```bash
 git switch main
@@ -32,7 +32,8 @@ commit and push buttons. Use what you like. Both work on the same repository.
 !!! tip "Who are you?"
     git writes your name and email into every commit. `shellenv apply` asks for them if git
     does not know them yet, and stores them with `git config --global` in `~/.gitconfig`.
-    Every commit shows `Committing as: <email>` (in the editor, or in the terminal with `-m`), so you see which email it uses.
+    Every commit shows `Committing as: <email>` (in the editor, or in the terminal with
+    `-m`), so you see which email it uses.
 
 ## Log in to GitHub { #github-login }
 
@@ -43,15 +44,16 @@ GitHub must know you before you can clone private repositories or push. shellenv
 gh auth login
 ```
 
-Choose **SSH**: gh uploads your public key (`~/.ssh/id_ed25519.pub`, see
-[ssh](ssh-and-vim.md#ssh)) to your GitHub account. If your company uses single sign-on, GitHub
-asks you to authorize the key for the organization: do it, or `git push` is refused.
+Choose **SSH**. gh offers to upload your public key (`~/.ssh/id_ed25519.pub`, see
+[ssh](ssh-and-vim.md#ssh)) to your GitHub account, or to create one. Say yes.
+
+If your company uses single sign-on, the key also needs access to the organization: on GitHub,
+go to Settings, **SSH and GPG keys**, and click **Configure SSO** next to the key. Without that,
+`git push` is refused, and the error shows the link.
 
 gh does more: `gh pr create`, `gh pr checks` (is [CI](checks.md#ci) green?), `gh repo clone`.
 
-See the [Pro Git book](https://git-scm.com/book/en/v2) and
-[GitHub's docs](https://docs.github.com/en/get-started/using-git) for more, or ask your
-favorite AI tool.
+See the [gh manual](https://cli.github.com/manual/) for more, or ask your favorite AI tool.
 
 ## Your prompt
 

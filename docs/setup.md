@@ -43,8 +43,9 @@ Your Windows files are at `/mnt/c/Users/<you>/`. From Windows, you see your Linu
 Explorer under `\\wsl$\Ubuntu\home\<you>`, or with `explorer.exe .` in the shell.
 
 !!! tip "VPN and DNS"
-    Corporate VPN clients often break name resolution in WSL. Then `networkingMode=mirrored` in
-    `.wslconfig` usually helps, see
+    Corporate VPN clients often break name resolution in WSL. On Windows 11, mirrored networking
+    usually helps: put `networkingMode=mirrored` below `[wsl2]` in `%UserProfile%\.wslconfig`,
+    then run `wsl --shutdown`. See
     [WSL networking](https://learn.microsoft.com/windows/wsl/networking#mirrored-mode-networking).
 
 ## Linux
@@ -65,6 +66,18 @@ address and the company's root certificate. Then:
 export HTTPS_PROXY=http://proxy.example.com:8080
 export HTTP_PROXY=$HTTPS_PROXY
 export NO_PROXY=localhost,127.0.0.1,.example.com
+# some tools read only the lowercase names
+export https_proxy=$HTTPS_PROXY http_proxy=$HTTP_PROXY no_proxy=$NO_PROXY
+```
+
+Before shellenv is installed, nothing reads `~/.bashrc.local`: run the `export` lines in the
+terminal too, then install.
+
+`sudo` does not pass these variables on, so `sudo apt` needs its own setting:
+
+```bash
+printf 'Acquire::http::Proxy "%s";\nAcquire::https::Proxy "%s";\n' "$HTTPS_PROXY" "$HTTPS_PROXY" |
+    sudo tee /etc/apt/apt.conf.d/95proxy
 ```
 
 ```bash
@@ -75,8 +88,9 @@ sudo update-ca-certificates
 
 Many people behind one company IP address share GitHub's limit for anonymous downloads, and mise
 downloads its tools from GitHub. If `mise install` fails with "rate limit", log in with
-`gh auth login` (see [Git](git.md#github-login)) and add `export GITHUB_TOKEN=$(gh auth token)`
-to `~/.bashrc.local`.
+`gh auth login` (see [Git](git.md#github-login)): mise uses gh's login by itself. If gh is not
+installed yet, create a token on GitHub (Settings, Developer settings, fine-grained token, no
+permissions needed) and put `export MISE_GITHUB_TOKEN=...` into `~/.bashrc.local`.
 
 ## Installed by the OS, not by mise { #os-packages }
 

@@ -32,6 +32,27 @@ Host web01
 
 Now `ssh web01` is enough. `scp`, `rsync`, git, VS Code and Ansible use the same names.
 
+**Type the passphrase once, not every time.** Add this at the top of `~/.ssh/config`:
+
+```text
+Host *
+    AddKeysToAgent yes
+```
+
+Then the ssh agent keeps the unlocked key after the first use. If ssh says it cannot connect to
+the agent, start one with `eval "$(ssh-agent)"` (put the line in `~/.bashrc.local` to do it in
+every terminal).
+
+**On the server, read before you think:**
+
+```bash
+systemctl status nginx            # is the service running? the last log lines
+journalctl -u nginx -f            # follow its log (Ctrl-C stops)
+tail -f /var/log/syslog           # follow a log file
+df -h                             # free disk space
+free -h                           # free memory
+```
+
 See the [OpenSSH manual](https://www.openssh.com/manual.html) for more, or ask your favorite AI
 tool.
 

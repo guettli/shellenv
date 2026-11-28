@@ -13,15 +13,17 @@ History and navigation
 
 Files and text
   ll              List files with details (also: la, ls)
-  eza --tree      Show a directory as a tree (Linux only)
   bat <file>      Show a file with syntax highlighting and line numbers
   rg <text>       Search for text in all files below this directory (ripgrep)
   fd <name>       Find files by name
   micro <file>    Simple editor: Ctrl-S saves, Ctrl-Q quits, Ctrl-C/Ctrl-V work
   code .          Open this directory in VS Code
   tldr <command>  Short examples for a command ("tldr tar")
+  ... | toClipboard   Copy the output to the clipboard (fromClipboard pastes)
 
 Git
+  gh auth login   Log in to GitHub once (uploads your ssh key)
+  gh pr create    Open a pull request for the current branch
   The prompt shows the branch and whether you have changes (m = modified).
   Commits show "Committing as: <email>", so you see which email is used.
   Every commit is checked for secrets (betterleaks), and prek runs the

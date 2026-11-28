@@ -37,6 +37,9 @@ hooks = [
 ]
 ```
 
+shellenv's global hook runs betterleaks anyway. The local betterleaks hook is for
+[CI](#ci) and for colleagues without shellenv.
+
 `prek util list-builtins` lists the built-in hooks. Others come from git repositories, for
 example [ansible-lint](https://ansible.readthedocs.io/projects/lint/) or
 [shellcheck](https://www.shellcheck.net/).
@@ -110,8 +113,19 @@ The pull request shows the result: a green check mark, or a red cross. **Red mea
 merge.** Click on it to see the log.
 
 The same idea goes further: tests, `ansible-playbook --check` against a test system, and in the
-end the rollout itself. That is GitOps: what is merged in git is what runs. No more changes by
-hand via ssh, see [look, don't touch](ssh-and-vim.md#look-dont-touch).
+end the rollout itself.
+
+## GitOps: git decides what runs
+
+GitOps means: the desired state of your systems is in a git repository. A change is a pull
+request. After review and a green CI, the merge rolls it out, automatically. Nobody changes
+production by hand, so git always tells the truth: what is merged is what runs, and the history
+shows who changed what and why. No more changes via ssh, see
+[look, don't touch](ssh-and-vim.md#look-dont-touch).
+
+For servers, this can be CI that runs `ansible-playbook` after the merge. For Kubernetes, tools
+like [Argo CD](https://argo-cd.readthedocs.io/) and [Flux](https://fluxcd.io/) watch the
+repository and apply every change.
 
 See the [GitHub Actions docs](https://docs.github.com/en/actions) for more, or ask your
 favorite AI tool.

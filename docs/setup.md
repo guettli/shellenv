@@ -9,17 +9,25 @@ WSL (Windows Subsystem for Linux) runs a real Linux next to Windows. You need no
 virtual machine to manage, no dual boot.
 
 1. Install WSL with Ubuntu: [Microsoft's guide](https://learn.microsoft.com/windows/wsl/install).
-   It is one command in an admin terminal: `wsl --install`.
+   It is one command in an admin terminal: `wsl --install`. It needs admin rights and
+   virtualization in the BIOS. On a company laptop, you may need a ticket to IT.
 2. Use [Windows Terminal](https://learn.microsoft.com/windows/terminal/). It has a tab for
    Ubuntu.
 3. Install [VS Code](https://code.visualstudio.com/) on Windows, with the
-   [WSL extension](https://code.visualstudio.com/docs/remote/wsl).
+   [WSL extension](https://code.visualstudio.com/docs/remote/wsl). Install other extensions
+   from a VS Code window that is connected to WSL, so they run in Linux. Good ones to start:
+   [Ansible](https://marketplace.visualstudio.com/items?itemName=redhat.ansible) (includes
+   YAML), [ShellCheck](https://marketplace.visualstudio.com/items?itemName=timonwong.shellcheck)
+   and [GitHub Pull Requests](https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-pull-request-github).
 4. Open the Ubuntu tab and [install shellenv](index.md#install).
 
 !!! warning "Work in the Linux file system"
     Keep your projects in your Linux home directory (`~/projects`), not below `/mnt/c/`.
     `/mnt/c` is your Windows drive. It works, but git and every tool are much slower there,
     and file permissions get lost.
+
+    Clone with git in WSL, not with Git for Windows. Otherwise the files get Windows line
+    endings, and scripts fail with `/usr/bin/env: 'bash\r': No such file or directory`.
 
 Open a project in VS Code from the Linux shell:
 
@@ -34,13 +42,53 @@ want.
 Your Windows files are at `/mnt/c/Users/<you>/`. From Windows, you see your Linux files in
 Explorer under `\\wsl$\Ubuntu\home\<you>`, or with `explorer.exe .` in the shell.
 
+!!! tip "VPN and DNS"
+    Corporate VPN clients often break name resolution in WSL. Then `networkingMode=mirrored` in
+    `.wslconfig` usually helps, see
+    [WSL networking](https://learn.microsoft.com/windows/wsl/networking#mirrored-mode-networking).
+
 ## Linux
 
 Open a terminal and [install shellenv](index.md#install). Install
 [VS Code](https://code.visualstudio.com/docs/setup/linux) the way your distribution recommends.
 
-On Ubuntu and Debian, `sudo apt-get install bash-completion` gives you Tab completion for more
-commands. `shellenv doctor` tells you if it is missing.
+Install the [OS packages](#os-packages) below, too.
+
+## Behind a corporate proxy { #proxy }
+
+If `curl`, `git` or the shellenv install fail with a timeout or a certificate error, your
+company probably uses a proxy, and maybe a firewall that inspects TLS. Ask IT for the proxy
+address and the company's root certificate. Then:
+
+```bash
+# in ~/.bashrc.local
+export HTTPS_PROXY=http://proxy.example.com:8080
+export HTTP_PROXY=$HTTPS_PROXY
+export NO_PROXY=localhost,127.0.0.1,.example.com
+```
+
+```bash
+# trust the company's root certificate (Ubuntu, Debian)
+sudo cp company-root-ca.crt /usr/local/share/ca-certificates/
+sudo update-ca-certificates
+```
+
+Many people behind one company IP address share GitHub's limit for anonymous downloads, and mise
+downloads its tools from GitHub. If `mise install` fails with "rate limit", log in with
+`gh auth login` (see [Git](git.md#github-login)) and add `export GITHUB_TOKEN=$(gh auth token)`
+to `~/.bashrc.local`.
+
+## Installed by the OS, not by mise { #os-packages }
+
+mise installs command line tools in your home directory. Some programs belong to the operating
+system instead: install them with `apt` (Linux, as [root via sudo](linux-basics.md#permissions-and-sudo))
+or `winget` (Windows).
+
+| Program | What for | Install |
+| --- | --- | --- |
+| [CopyQ](https://hluk.github.io/CopyQ/) | Clipboard history: everything you copied, searchable. On WSL, install it on Windows: it sees the clipboard shared with Linux | `sudo apt install copyq`, Windows: `winget install hluk.CopyQ` |
+| bash-completion | Tab completion for more commands | `sudo apt install bash-completion` |
+| ca-certificates | Trusted certificates, see [proxy](#proxy) | Usually there already |
 
 ## macOS
 

@@ -33,7 +33,7 @@ On Windows, set up [WSL](setup.md) first. Then, in your Linux terminal:
 curl -fsSL https://raw.githubusercontent.com/guettli/shellenv/main/install.sh | sh
 ```
 
-Open a new terminal, then run:
+Open a new terminal (the old one does not know the new commands yet), then run:
 
 ```bash
 shellenv tips     # what your new shell can do
@@ -42,15 +42,4 @@ shellenv doctor   # check the setup; it prints a fix for each problem
 
 ## Where to go next
 
-| Page | What you learn |
-| --- | --- |
-| [Setup](setup.md) | WSL, terminal and VS Code |
-| [Linux basics](linux-basics.md) | Moving around, files, searching, the editor |
-| [ssh and vim](ssh-and-vim.md) | Reach a server, read a file there, and [why you should not change things by hand](ssh-and-vim.md#look-dont-touch) |
-| [Git and the prompt](git.md) | Version control in five minutes, and what your prompt tells you |
-| [mise](mise.md) | Tools and versions per project |
-| [Secrets in .env](secrets.md) | Where passwords and tokens belong |
-| [Checks and CI](checks.md) | prek, betterleaks and GitHub Actions |
-| [Bash or Ansible?](bash-vs-ansible.md) | Which one for which job |
-| [Working with AI](ai.md) | Vibe coding, safely |
-| [shellenv reference](reference.md) | Commands, files, tools |
+Start with [Setup](setup.md), then read the pages in order, top to bottom. Each one is short.

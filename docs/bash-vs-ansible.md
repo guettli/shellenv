@@ -53,8 +53,11 @@ machines, or must be safe to run again, move it to Ansible.
 Install Ansible with [mise](mise.md), in the project that uses it:
 
 ```bash
-mise use -g uv      # once: mise uses uv to install Python tools
-mise use ansible
+mise use -g uv               # once: mise uses uv to install Python tools
+mise use pipx:ansible-core   # ansible, ansible-playbook, ansible-galaxy, ...
 ```
+
+`ansible-core` has the commands and the basic modules. Install the collections you need with
+`ansible-galaxy`, for example `ansible-galaxy collection install community.general`.
 
 See the [Ansible docs](https://docs.ansible.com/) for more, or ask your favorite AI tool.

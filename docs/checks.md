@@ -128,6 +128,9 @@ For servers, this can be CI that runs `ansible-playbook` after the merge. For Ku
 like [Argo CD](https://argo-cd.readthedocs.io/) and [Flux](https://fluxcd.io/) watch the
 repository and apply every change.
 
+See the [GitHub Actions docs](https://docs.github.com/en/actions) for more, or ask your
+favorite AI tool.
+
 ### Secrets in git: sops and age { #sops }
 
 GitOps needs secrets, too: the database password for the playbook, the token for the cluster.
@@ -146,8 +149,9 @@ age-keygen               # prints a new key pair
 The output has two parts. The **public key** (`age1...`) may be in git: everyone can encrypt
 with it. The **private key** (`AGE-SECRET-KEY-1...`) decrypts. Never commit it.
 
-1. Put the private key into the project's `.env`. sops reads it from there, because
-   [mise loads `.env`](secrets.md):
+1. Put the private key into the project's `.env`. If the project's `mise.toml` has
+   `_.file = ".env"` (see [Secrets in .env](secrets.md)), mise sets the variable when you `cd`
+   into the project, and sops finds it:
 
     ```bash
     SOPS_AGE_KEY=AGE-SECRET-KEY-1...
@@ -156,12 +160,16 @@ with it. The **private key** (`AGE-SECRET-KEY-1...`) decrypts. Never commit it.
     `.env` **must** be in `.gitignore`. Check it with `git status --ignored`. Keep a copy of the
     private key in your password manager: if you lose it, the secrets are lost too.
 
-2. Commit a `.sops.yaml` with the public key. It tells sops which files to encrypt for whom:
+    This key decrypts every secret in the repository. An AI agent that can read `.env` can
+    read the key, too. Do not give agents the production key.
+
+2. Commit a `.sops.yaml` with the public keys. It tells sops which files to encrypt for whom.
+   Give every person and CI their own key, separated by commas:
 
     ```yaml
     creation_rules:
       - path_regex: secrets/.*\.yaml$
-        age: age1...
+        age: age1...alice,age1...bob,age1...ci
     ```
 
 3. Create or change a secret file. sops opens it decrypted in your editor and saves it
@@ -174,12 +182,22 @@ with it. The **private key** (`AGE-SECRET-KEY-1...`) decrypts. Never commit it.
 
 4. Commit `secrets/prod.yaml`. It is encrypted, so this is fine.
 
-CI gets the private key as a CI secret (on GitHub: Settings, Secrets and variables, Actions),
-as `SOPS_AGE_KEY`. Flux can [decrypt sops files](https://fluxcd.io/flux/guides/mozilla-sops/)
-itself, and Ansible reads them with the
-[community.sops](https://docs.ansible.com/ansible/latest/collections/community/sops/) collection.
+When someone leaves, remove their public key from `.sops.yaml` and run
+`sops updatekeys secrets/prod.yaml`. They may still have old copies, so change the secrets
+themselves, too.
+
+CI gets its private key as a CI secret (on GitHub: Settings, Secrets and variables, Actions).
+The workflow must pass it on:
+
+```yaml
+    env:
+      SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+```
+
+Flux can [decrypt sops files](https://fluxcd.io/flux/guides/mozilla-sops/) itself, with its own
+key stored in the cluster. Ansible reads them with the
+[community.sops](https://docs.ansible.com/projects/ansible/latest/collections/community/sops/)
+collection.
 
 See the [sops docs](https://getsops.io/docs/) for more, or ask your favorite AI tool.
 
-See the [GitHub Actions docs](https://docs.github.com/en/actions) for more, or ask your
-favorite AI tool.

@@ -20,8 +20,8 @@ nav:
   - Secrets in .env: secrets.md
   - Checks and CI: checks.md
   - GitOps: gitops.md
-  - Serious infrastructure: serious-infra.md
   - Bash or Ansible?: bash-vs-ansible.md
+  - Serious infrastructure: serious-infra.md
   - Working with AI: ai.md
   - Reference: reference.md
   - Additional tools: additional-tools.md

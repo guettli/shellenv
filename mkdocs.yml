@@ -17,6 +17,7 @@ nav:
   - Bash or Ansible?: bash-vs-ansible.md
   - Working with AI: ai.md
   - Reference: reference.md
+  - Additional tools: additional-tools.md
 
 theme:
   name: material

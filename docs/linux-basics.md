@@ -12,10 +12,7 @@ ll               # the same, with details and hidden files
 cd projects      # go into a directory
 cd ..            # one level up
 cd               # back to your home directory (~)
-z proj           # jump to a directory you used before, e.g. ~/projects
 ```
-
-`z` learns which directories you use ([zoxide](https://github.com/ajeetdsouza/zoxide)).
 
 Coming from Windows? Paths use `/`, not `\`. There are no drive letters: everything starts at
 `/`, and your files are in your home directory `~`. Names are case-sensitive: `Notes.txt` and
@@ -39,15 +36,15 @@ letters, press Enter to run it, or Tab to edit it first.
 cat notes.txt        # print a file
 bat notes.txt        # the same, with colors and line numbers
 less big.log         # page through a file: Space, b, /search, q to quit
-micro notes.txt      # edit a file
+code notes.txt       # edit a file in VS Code
 mkdir backups        # create a directory
 cp a.txt b.txt       # copy
 mv a.txt old/        # move or rename
 rm old/a.txt         # delete. There is no recycle bin.
 ```
 
-[micro](https://micro-editor.github.io/) works like the editors you know: Ctrl-S saves, Ctrl-Q
-quits, Ctrl-C and Ctrl-V copy and paste. For bigger work, use VS Code: `code .`
+`code .` opens the whole directory in VS Code. For a quick edit inside the terminal, see
+[micro](additional-tools.md#micro).
 
 `toClipboard` and `fromClipboard` connect the shell with the clipboard (on WSL, the Windows
 clipboard): `rg -l TODO | toClipboard`, then paste the list into a mail or chat.
@@ -108,10 +105,11 @@ env | rg -i proxy                 # which proxy variables are set?
 ## Help
 
 ```bash
-tldr tar        # short examples (tealdeer)
 man tar         # the full manual. q quits.
 tar --help      # most commands print their options
 ```
+
+Short examples instead of the full manual: [tldr](additional-tools.md#tealdeer).
 
 ## tmux
 
@@ -122,5 +120,7 @@ it back. Use it for long jobs on a server, and for an
 
 shellenv turns on the mouse in tmux: click a pane, scroll with the wheel. To select text for
 copying, hold Shift while you drag.
+
+More small helpers that shellenv installs: [Additional tools](additional-tools.md).
 
 See the linked pages for more, or ask your favorite AI tool.

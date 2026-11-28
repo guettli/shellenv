@@ -9,7 +9,7 @@ git, scripts and configs become a shared, reviewed project instead of files on s
 git clone git@github.com:your-org/infra.git   # get a copy of a repository
 cd infra
 git switch -c fix-ntp-server                   # start a branch for your change
-micro ntp.conf                                 # change something
+code ntp.conf                                  # change something
 git status                                     # what changed?
 git diff                                       # show the changes
 git add ntp.conf                               # select the change for the next commit

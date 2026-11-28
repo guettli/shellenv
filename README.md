@@ -27,7 +27,7 @@ It changes only your user account. It needs no root, and `shellenv uninstall` un
 ## Docs
 
 The guide is at **<https://guettli.github.io/shellenv/>**. Start with
-[Setup](https://guettli.github.io/shellenv/setup/), then read the pages in order. Each one is
+[VS Code](https://guettli.github.io/shellenv/vscode/), then read the pages in order. Each one is
 short.
 
 ## Contributing

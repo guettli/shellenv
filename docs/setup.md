@@ -1,0 +1,50 @@
+# Setup
+
+You need two things: a Linux shell and a good editor. We recommend
+[VS Code](https://code.visualstudio.com/).
+
+## Windows: WSL
+
+WSL (Windows Subsystem for Linux) runs a real Linux next to Windows. You need nothing else: no
+virtual machine to manage, no dual boot.
+
+1. Install WSL with Ubuntu: [Microsoft's guide](https://learn.microsoft.com/windows/wsl/install).
+   It is one command in an admin terminal: `wsl --install`.
+2. Use [Windows Terminal](https://learn.microsoft.com/windows/terminal/). It has a tab for
+   Ubuntu.
+3. Install [VS Code](https://code.visualstudio.com/) on Windows, with the
+   [WSL extension](https://code.visualstudio.com/docs/remote/wsl).
+4. Open the Ubuntu tab and [install shellenv](index.md#install).
+
+!!! warning "Work in the Linux file system"
+    Keep your projects in your Linux home directory (`~/projects`), not below `/mnt/c/`.
+    `/mnt/c` is your Windows drive. It works, but git and every tool are much slower there,
+    and file permissions get lost.
+
+Open a project in VS Code from the Linux shell:
+
+```bash
+cd ~/projects/my-repo
+code .
+```
+
+VS Code runs on Windows, but its terminal, git and extensions run inside Linux. This is what you
+want.
+
+Your Windows files are at `/mnt/c/Users/<you>/`. From Windows, you see your Linux files in
+Explorer under `\\wsl$\Ubuntu\home\<you>`, or with `explorer.exe .` in the shell.
+
+## Linux
+
+Open a terminal and [install shellenv](index.md#install). Install
+[VS Code](https://code.visualstudio.com/docs/setup/linux) the way your distribution recommends.
+
+On Ubuntu and Debian, `sudo apt-get install bash-completion` gives you Tab completion for more
+commands. `shellenv doctor` tells you if it is missing.
+
+## macOS
+
+shellenv should work on macOS, too. It is less tested there. Run `shellenv doctor`: it tells
+you what to change.
+
+See the linked guides for more, or ask your favorite AI tool.

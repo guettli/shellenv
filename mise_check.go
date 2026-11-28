@@ -137,5 +137,5 @@ func miseTooOld(tools []miseTool) (problem, fix string) {
 		problem += fmt.Sprintf(". Several mise are on PATH (%s); the first one is used, so update or remove it",
 			strings.Join(all, ", "))
 	}
-	return problem, fix + "\ndotfiles apply"
+	return problem, fix + "\nshellenv apply"
 }

@@ -1,8 +1,6 @@
 package main
 
 import (
-	"bufio"
-	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,8 +8,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/BurntSushi/toml"
 )
 
 func bashrcConfig(home string) Config {
@@ -142,125 +138,6 @@ func TestSymlinkIsNotWrittenThrough(t *testing.T) {
 	}
 }
 
-func TestLoadUserConfig_ShellAndProfile(t *testing.T) {
-	home := writeConfig(t, "config.toml", "name = \"J\"\npersonal_email = \"j@x\"\nshell = \"fish\"\n")
-	if _, err := loadUserConfig(home, ""); err == nil {
-		t.Error("shell = fish must be rejected")
-	}
-	home = writeConfig(t, "config.toml", "name = \"J\"\npersonal_email = \"j@x\"\nprofile = \"nope\"\n")
-	if _, err := loadUserConfig(home, ""); err == nil || !strings.Contains(err.Error(), "guettli") {
-		t.Errorf("unknown profile must be rejected and list the available ones, got %v", err)
-	}
-	home = writeConfig(t, "config.toml", "name = \"J\"\npersonal_email = \"j@x\"\nprofile = \"guettli\"\nshell = \"zsh\"\n")
-	cfg, err := loadUserConfig(home, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var sawZsh, sawProfile bool
-	for _, c := range managedConfigs(home, cfg) {
-		if strings.HasSuffix(c.Destination, ".zshrc") {
-			sawZsh = true
-		}
-		if strings.HasSuffix(c.Destination, "shell/profile.sh") {
-			b, err := renderConfig(c, c.Data)
-			if err != nil {
-				t.Fatal(err)
-			}
-			sawProfile = bytes.Contains(b, []byte("git-tips"))
-		}
-	}
-	if !sawZsh || !sawProfile {
-		t.Errorf("zsh=%v profile=%v", sawZsh, sawProfile)
-	}
-}
-
-func TestBashIsDefaultWithoutZshFiles(t *testing.T) {
-	home := writeConfig(t, "config.toml", "name = \"J\"\npersonal_email = \"j@x\"\nshell = \"bash\"\n")
-	cfg, err := loadUserConfig(home, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if cfg.Shell != "bash" {
-		t.Fatalf("shell = %q", cfg.Shell)
-	}
-	for _, c := range managedConfigs(home, cfg) {
-		if strings.Contains(c.Destination, "zsh") {
-			t.Errorf("bash user gets %s", c.Destination)
-		}
-	}
-}
-
-// The default (no profile) must not trust every .envrc or mise.toml.
-func TestDirenvDoesNotTrustEverythingByDefault(t *testing.T) {
-	home := t.TempDir()
-	for _, c := range managedConfigs(home, UserConfig{Shell: "bash"}) {
-		b, err := renderConfig(c, c.Data)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if strings.Contains(string(b), "whitelist") || strings.Contains(string(b), "git-tips") || strings.Contains(string(b), "trusted_config_paths") {
-			t.Errorf("%s contains personal settings without a profile", c.Destination)
-		}
-	}
-}
-
-// Profile "guettli" trusts every mise.toml, and the base tools must still parse.
-func TestGuettliProfileTrustsMiseConfigs(t *testing.T) {
-	home := t.TempDir()
-	for _, c := range managedConfigs(home, UserConfig{Shell: "bash", Profile: "guettli"}) {
-		if !strings.HasSuffix(c.Destination, filepath.Join("conf.d", "dotfiles.toml")) {
-			continue
-		}
-		b, err := renderConfig(c, c.Data)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var got struct {
-			Tools    map[string]any `toml:"tools"`
-			Settings struct {
-				TrustedConfigPaths []string `toml:"trusted_config_paths"`
-			} `toml:"settings"`
-		}
-		if _, err := toml.Decode(string(b), &got); err != nil {
-			t.Fatalf("rendered mise config is not valid TOML: %v\n%s", err, b)
-		}
-		if got.Tools["prek"] == nil || len(got.Settings.TrustedConfigPaths) != 1 || got.Settings.TrustedConfigPaths[0] != "/" {
-			t.Errorf("unexpected mise config: %+v", got)
-		}
-		return
-	}
-	t.Fatal("no conf.d/dotfiles.toml in managed configs")
-}
-
-func TestInitWritesLoadableConfig(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
-	home, _ := os.UserHomeDir()
-	in := bufio.NewReader(strings.NewReader(""))
-	cfg, err := buildConfig(in, &bytes.Buffer{}, false, initValues{
-		Name: `Jane "JJ" Doe`, Email: "jane@example.com",
-		OrgURL: "https://github.com/acme/", OrgEmail: "jane@acme.com", Shell: "bash",
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	path, _ := configPaths(home)
-	if err := writeUserConfig(path, cfg); err != nil {
-		t.Fatal(err)
-	}
-	got, err := loadUserConfig(home, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Name != `Jane "JJ" Doe` || got.Orgs[0].Name != "acme" || got.Orgs[0].Host != "github.com" {
-		t.Errorf("got %+v", got)
-	}
-	// Non-interactive without a name is an error that says what to pass.
-	if _, err := buildConfig(in, &bytes.Buffer{}, false, initValues{}); err == nil || !strings.Contains(err.Error(), "--name") {
-		t.Errorf("want --name hint, got %v", err)
-	}
-}
-
 func TestIsNewer(t *testing.T) {
 	cases := []struct {
 		latest, current string
@@ -281,11 +158,11 @@ func TestIsNewer(t *testing.T) {
 
 func TestVerifyChecksum(t *testing.T) {
 	data := []byte("hello")
-	sums := []byte("2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824  dotfiles_linux_amd64.tar.gz\n")
-	if err := verifyChecksum(sums, "dotfiles_linux_amd64.tar.gz", data); err != nil {
+	sums := []byte("2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824  shellenv_linux_amd64.tar.gz\n")
+	if err := verifyChecksum(sums, "shellenv_linux_amd64.tar.gz", data); err != nil {
 		t.Error(err)
 	}
-	if err := verifyChecksum(sums, "dotfiles_linux_amd64.tar.gz", []byte("evil")); err == nil {
+	if err := verifyChecksum(sums, "shellenv_linux_amd64.tar.gz", []byte("evil")); err == nil {
 		t.Error("mismatch not detected")
 	}
 	if err := verifyChecksum(sums, "other.tar.gz", data); err == nil {
@@ -338,21 +215,47 @@ func TestPreCommitRunsRepoHook(t *testing.T) {
 	}
 }
 
-// Versions before the backup directory saved the original as <file>.bak;
-// uninstall must restore that, not leave the user without ~/.bashrc.
-func TestUninstallRestoresLegacyBak(t *testing.T) {
-	home := t.TempDir()
-	cacheDir := cacheDirFor(home)
-	c := bashrcConfig(home)
-	if err := processConfig(c, TemplateData{}, cacheDir, "apply", false); err != nil {
+// The global hook blocks a commit when betterleaks reports a secret, in a
+// repository without any hook config.
+func TestPreCommitBetterleaksBlocks(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	dir := t.TempDir()
+	hooksDir := filepath.Join(dir, "hooks")
+	body, err := templatesFS.ReadFile("templates/git/hooks/pre-commit")
+	if err != nil {
 		t.Fatal(err)
 	}
-	mustWrite(t, c.Destination+".bak", "# old\n")
-	if err := uninstallFile(c, cacheDir); err != nil {
+	mustWrite(t, filepath.Join(hooksDir, "pre-commit"), string(body))
+	if err := os.Chmod(filepath.Join(hooksDir, "pre-commit"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if readFile(t, c.Destination) != "# old\n" {
-		t.Error("legacy .bak not restored")
+	// A fake betterleaks: "version" works, a scan finds a leak (exit 1).
+	bin := filepath.Join(dir, "bin")
+	mustWrite(t, filepath.Join(bin, "betterleaks"), "#!/bin/sh\n[ \"$1\" = version ] && exit 0\necho leak >&2\nexit 1\n")
+	if err := os.Chmod(filepath.Join(bin, "betterleaks"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	repo := filepath.Join(dir, "repo")
+	git := func(args ...string) ([]byte, error) {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = repo
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
+			"PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+		return cmd.CombinedOutput()
+	}
+	if err := os.MkdirAll(repo, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"config", "core.hooksPath", hooksDir}} {
+		if out, err := git(args...); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	out, err := git("-c", "user.name=t", "-c", "user.email=t@x", "commit", "-q", "--allow-empty", "-m", "x")
+	if err == nil || !strings.Contains(string(out), "betterleaks found a secret") {
+		t.Fatalf("commit was not blocked: %v\n%s", err, out)
 	}
 }
 
@@ -413,7 +316,7 @@ func TestAppendedLinesLocalFileError(t *testing.T) {
 	}
 }
 
-// Renovate bumps exact versions in templates/mise/dotfiles.toml; "latest"
+// Renovate bumps exact versions in templates/mise/shellenv.toml; "latest"
 // would never be updated and differs between machines.
 func TestBaseToolsArePinned(t *testing.T) {
 	tools, err := baseMiseTools()
@@ -478,24 +381,10 @@ func TestBashrcLoadsKubectlCompletionBeforeK(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(body)
-	load := strings.Index(s, `source "$HOME/.cache/dotfiles/completions/kubectl.bash"`)
+	load := strings.Index(s, `source "$HOME/.cache/shellenv/completions/kubectl.bash"`)
 	reg := strings.Index(s, "complete -o default -F __start_kubectl k")
 	if load < 0 || reg < 0 || reg < load {
 		t.Errorf("load=%d register=%d", load, reg)
-	}
-}
-
-// The zsh completion must be loaded after compinit (compdef needs it).
-func TestZshrcLoadsKubectlCompletionAfterCompinit(t *testing.T) {
-	body, err := templatesFS.ReadFile("templates/zsh/.zshrc")
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := string(body)
-	ci := strings.Index(s, "compinit -u")
-	load := strings.Index(s, `source "$HOME/.cache/dotfiles/completions/kubectl.zsh"`)
-	if ci < 0 || load < 0 || load < ci {
-		t.Errorf("compinit=%d load=%d", ci, load)
 	}
 }
 
@@ -513,35 +402,27 @@ func fakeKubectl(t *testing.T, body string) {
 func TestEnsureCompletions(t *testing.T) {
 	home := t.TempDir()
 	bashFile := filepath.Join(completionsDir(home), "kubectl.bash")
-	zshFile := filepath.Join(completionsDir(home), "kubectl.zsh")
 
-	fakeKubectl(t, `echo "# $2"; echo "__start_kubectl() { :; }"; echo "_kubectl() { :; }"`)
-	ensureCompletions(home, "bash", "diff")
+	fakeKubectl(t, `echo "# $2"; echo "__start_kubectl() { :; }"; true`)
+	ensureCompletions(home, "diff")
 	if _, err := os.Stat(bashFile); err == nil {
 		t.Fatal("diff wrote a file")
 	}
-	ensureCompletions(home, "bash", "apply")
+	ensureCompletions(home, "apply")
 	if !strings.Contains(readFile(t, bashFile), "# bash") {
 		t.Error("bash completion not cached")
-	}
-	if _, err := os.Stat(zshFile); err == nil {
-		t.Error("zsh completion cached for a bash user")
-	}
-	ensureCompletions(home, "zsh", "apply")
-	if !strings.Contains(readFile(t, zshFile), "# zsh") {
-		t.Error("zsh completion not cached")
 	}
 
 	// A failing kubectl keeps the old file.
 	fakeKubectl(t, `echo "mise ERROR not installed" >&2; exit 1`)
-	ensureCompletions(home, "bash", "apply")
+	ensureCompletions(home, "apply")
 	if !strings.Contains(readFile(t, bashFile), "# bash") {
 		t.Error("failing kubectl changed the cached file")
 	}
 
 	// Output that is no completion script is not cached.
 	fakeKubectl(t, `echo "Please upgrade kubectl"`)
-	ensureCompletions(home, "bash", "apply")
+	ensureCompletions(home, "apply")
 	if strings.Contains(readFile(t, bashFile), "upgrade") {
 		t.Error("garbage cached")
 	}
@@ -554,7 +435,7 @@ func TestKubectlCompletionTimeout(t *testing.T) {
 	// No exec: a wrapper whose child keeps stdout open.
 	fakeKubectl(t, `sleep 30`)
 	start := time.Now()
-	_, err := kubectlCompletion("bash")
+	_, err := kubectlCompletion()
 	if err == nil || !strings.Contains(err.Error(), "timed out") {
 		t.Errorf("want timeout, got %v", err)
 	}
@@ -565,7 +446,7 @@ func TestKubectlCompletionTimeout(t *testing.T) {
 
 func TestKubectlCompletionErrorShowsStderr(t *testing.T) {
 	fakeKubectl(t, `echo "mise ERROR kubectl@1.2.3 not installed" >&2; exit 1`)
-	_, err := kubectlCompletion("bash")
+	_, err := kubectlCompletion()
 	if err == nil || !strings.Contains(err.Error(), "not installed") {
 		t.Errorf("want stderr in the error, got %v", err)
 	}
@@ -599,7 +480,7 @@ eza = { version = "0.23.5", os = ["linux"] }
 
 // The embedded template on macOS: everything except eza, which would need cargo.
 func TestBaseToolsMacOS(t *testing.T) {
-	data, err := templatesFS.ReadFile("templates/mise/dotfiles.toml")
+	data, err := templatesFS.ReadFile("templates/mise/shellenv.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -610,113 +491,6 @@ func TestBaseToolsMacOS(t *testing.T) {
 	}
 	if len(mac) != len(linux)-1 || slices.ContainsFunc(mac, func(m miseTool) bool { return m.Name == "eza" }) {
 		t.Errorf("macOS tools: %v", mac)
-	}
-}
-
-func TestMigrateLegacyMiseGlobals(t *testing.T) {
-	home := t.TempDir()
-	cacheDir := filepath.Join(home, ".local", "state", "dotfiles", "installed_cache")
-	path := filepath.Join(home, ".config", "mise", "config.toml")
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		t.Fatal(err)
-	}
-	orig := "[tools]\nagy = \"latest\"\natuin = \"latest\"\nclaude = \"latest\"\ndirenv = 'latest' # old\nstarship = \"1.20.0\"\ntmux = \"latest\"\n\n[env]\natuin = \"latest\"\n"
-	if err := os.WriteFile(path, []byte(orig), 0600); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := migrateLegacyMiseGlobals(home, cacheDir, "diff"); err != nil {
-		t.Fatal(err)
-	}
-	if readFile(t, path) != orig {
-		t.Fatal("diff changed the file")
-	}
-
-	if err := migrateLegacyMiseGlobals(home, cacheDir, "apply"); err != nil {
-		t.Fatal(err)
-	}
-	want := "[tools]\nagy = \"latest\"\nclaude = \"latest\"\nstarship = \"1.20.0\"\n\n[env]\natuin = \"latest\"\n"
-	if got := readFile(t, path); got != want {
-		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
-	}
-	if info, _ := os.Stat(path); info.Mode().Perm() != 0600 {
-		t.Errorf("mode %v", info.Mode().Perm())
-	}
-	if got := readFile(t, backupPath(cacheDir, path)); got != orig {
-		t.Errorf("backup: %q", got)
-	}
-
-	// Once only: a tool the user adds back stays.
-	if err := os.WriteFile(path, []byte("[tools]\natuin = \"latest\"\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := migrateLegacyMiseGlobals(home, cacheDir, "apply"); err != nil {
-		t.Fatal(err)
-	}
-	if got := readFile(t, path); got != "[tools]\natuin = \"latest\"\n" {
-		t.Errorf("second run changed the file: %q", got)
-	}
-}
-
-func TestMigrateLegacyMiseGlobalsNoFile(t *testing.T) {
-	home := t.TempDir()
-	cacheDir := filepath.Join(home, "state", "installed_cache")
-	if err := migrateLegacyMiseGlobals(home, cacheDir, "apply"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(legacyMiseMarker(cacheDir)); err != nil {
-		t.Error("marker missing")
-	}
-}
-
-func TestMigrateLegacyMiseGlobalsSymlinkAndBroken(t *testing.T) {
-	home := t.TempDir()
-	cacheDir := filepath.Join(home, "state", "installed_cache")
-	path := filepath.Join(home, ".config", "mise", "config.toml")
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		t.Fatal(err)
-	}
-	target := filepath.Join(home, "repo.toml")
-	if err := os.WriteFile(target, []byte("[tools]\natuin = \"latest\"\n"), 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(target, path); err != nil {
-		t.Fatal(err)
-	}
-	if err := migrateLegacyMiseGlobals(home, cacheDir, "apply"); err != nil {
-		t.Fatal(err)
-	}
-	if info, _ := os.Lstat(path); info.Mode()&os.ModeSymlink == 0 {
-		t.Error("symlink replaced")
-	}
-	if readFile(t, target) != "[tools]\natuin = \"latest\"\n" {
-		t.Error("link target changed")
-	}
-	if _, err := os.Stat(legacyMiseMarker(cacheDir)); err == nil {
-		t.Error("marker written for a symlink")
-	}
-
-	// Unparseable: unchanged, no marker, so a later fix still gets cleaned.
-	os.Remove(path)
-	if err := os.WriteFile(path, []byte("[tools\natuin = \"latest\"\n"), 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := migrateLegacyMiseGlobals(home, cacheDir, "apply"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(legacyMiseMarker(cacheDir)); err == nil {
-		t.Error("marker written for broken TOML")
-	}
-}
-
-func TestRemoveLegacyMiseLinesMultilineString(t *testing.T) {
-	data := []byte("[env]\nX = \"\"\"\n[tools]\natuin = \"latest\"\n\"\"\"\n")
-	cleaned, removed := removeLegacyMiseLines(data)
-	if len(removed) == 0 {
-		t.Skip("text matcher did not trigger")
-	}
-	if onlyToolsRemoved(data, cleaned, removed) {
-		t.Error("guard accepted a change inside a string")
 	}
 }
 
@@ -751,7 +525,7 @@ func TestMiseTooOld(t *testing.T) {
 	if !strings.Contains(p, filepath.Join(dir, "mise")) || !strings.Contains(p, "Several mise") {
 		t.Errorf("should name both mise on PATH: %q", p)
 	}
-	if !strings.HasSuffix(fix, "dotfiles apply") {
+	if !strings.HasSuffix(fix, "shellenv apply") {
 		t.Errorf("fix: %q", fix)
 	}
 }
@@ -769,85 +543,6 @@ func TestMiseUpdateHint(t *testing.T) {
 	} {
 		if got := miseUpdateHint(tc.path, tc.real); !strings.HasPrefix(got, tc.want) {
 			t.Errorf("%s: %q", tc.path, got)
-		}
-	}
-}
-
-func TestMigrateLegacyConfig(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	dir := filepath.Join(home, ".config", "dotfiles")
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		t.Fatal(err)
-	}
-	yamlPath := filepath.Join(dir, "config.yaml")
-	orig := "# yaml-language-server: $schema=x\nname: Thomas Güttler\npersonal_email: me@example.com\norgs:\n  - url: github.com/acme\n    email: me@acme.com\nmise_tools:\n  - claude\n"
-	if err := os.WriteFile(yamlPath, []byte(orig), 0644); err != nil {
-		t.Fatal(err)
-	}
-
-	// diff: nothing written, a usable temporary config returned.
-	tmp, err := migrateLegacyConfig(home, "diff")
-	if err != nil || tmp == "" {
-		t.Fatalf("diff: %q %v", tmp, err)
-	}
-	defer os.RemoveAll(filepath.Dir(tmp))
-	if info, err := os.Stat(filepath.Dir(tmp)); err != nil || info.Mode().Perm() != 0700 {
-		t.Errorf("temporary config dir not private: %v", info.Mode())
-	}
-	if _, err := os.Stat(filepath.Join(dir, "config.toml")); err == nil {
-		t.Fatal("diff wrote config.toml")
-	}
-	cfg, err := loadUserConfig(home, tmp)
-	if err != nil || cfg.Name != "Thomas Güttler" || len(cfg.Orgs) != 1 || cfg.Orgs[0].Name != "acme" {
-		t.Fatalf("diff config: %+v %v", cfg, err)
-	}
-
-	// apply: config.toml written, YAML moved to the backup.
-	if tmp, err := migrateLegacyConfig(home, "apply"); err != nil || tmp != "" {
-		t.Fatalf("apply: %q %v", tmp, err)
-	}
-	cfg, err = loadUserConfig(home, "")
-	if err != nil || cfg.PersonalEmail != "me@example.com" || cfg.Orgs[0].Email != "me@acme.com" {
-		t.Fatalf("migrated config: %+v %v", cfg, err)
-	}
-	if strings.Contains(readFile(t, filepath.Join(dir, "config.toml")), "\nshell =") {
-		t.Error("shell pinned in the migrated config; it should follow the login shell")
-	}
-	if _, err := os.Stat(yamlPath); !os.IsNotExist(err) {
-		t.Error("config.yaml still there")
-	}
-	if got := readFile(t, backupPath(cacheDirFor(home), yamlPath)); got != orig {
-		t.Errorf("backup: %q", got)
-	}
-}
-
-func TestMigrateLegacyConfigUnknownKey(t *testing.T) {
-	home := t.TempDir()
-	dir := filepath.Join(home, ".config", "dotfiles")
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		t.Fatal(err)
-	}
-	for _, bad := range []string{
-		"name: n\npersonal_email: e@x.com\nsurprise: 1\n", // unknown key
-		"",                   // empty
-		"# only a comment\n", // empty
-		"name: n\norgs: ~\n", // no email
-	} {
-		if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(bad), 0644); err != nil {
-			t.Fatal(err)
-		}
-		if tmp, err := migrateLegacyConfig(home, "apply"); err != nil || tmp != "" {
-			t.Fatalf("%q: %q %v", bad, tmp, err)
-		}
-		if _, err := os.Stat(filepath.Join(dir, "config.toml")); err == nil {
-			t.Errorf("converted %q", bad)
-		}
-		if _, err := loadUserConfig(home, ""); err == nil || !strings.Contains(err.Error(), "config.toml") {
-			t.Errorf("%q: want the old migration hint, got %v", bad, err)
-		}
-		if !legacyConfigExists(home) {
-			t.Error("legacyConfigExists")
 		}
 	}
 }

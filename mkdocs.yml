@@ -1,0 +1,57 @@
+site_name: shellenv
+site_description: A shell environment for Linux and WSL, for vibe-coding fun or boring automation. Tool and docs.
+site_url: https://guettli.github.io/shellenv/
+repo_url: https://github.com/guettli/shellenv
+repo_name: guettli/shellenv
+edit_uri: edit/main/docs/
+
+nav:
+  - Start: index.md
+  - Setup: setup.md
+  - Linux basics: linux-basics.md
+  - ssh and vim: ssh-and-vim.md
+  - Git and the prompt: git.md
+  - mise: mise.md
+  - Secrets in .env: secrets.md
+  - Checks and CI: checks.md
+  - Bash or Ansible?: bash-vs-ansible.md
+  - Working with AI: ai.md
+  - Reference: reference.md
+
+theme:
+  name: material
+  features:
+    - navigation.instant
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+extra_css:
+  - stylesheets/postit.css
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - toc:
+      permalink: true

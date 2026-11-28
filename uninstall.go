@@ -22,18 +22,11 @@ func runUninstall(args []string) int {
 	}
 	cacheDir := cacheDirFor(homeDir)
 
-	cfg, err := loadUserConfig(homeDir, "")
-	if err != nil {
-		// Without a config, still remove everything dotfiles may have written.
-		cfg = UserConfig{}
-	}
-	cfg.Shell = "zsh" // include the zsh files, whatever the shell is
-	cfg.Orgs = mergeOrgs(cfg.Orgs, cachedOrgNames(cacheDir))
-	configs := managedConfigs(homeDir, cfg)
+	configs := managedConfigs(homeDir)
 
-	fmt.Println("This removes the files dotfiles wrote and restores the ones which were")
+	fmt.Println("This removes the files shellenv wrote and restores the ones which were")
 	fmt.Println("there before (from " + tildePath(backupRoot(cacheDir)) + ").")
-	fmt.Println("Files you edited, your *.local files and ~/.gitconfig are kept.")
+	fmt.Println("Files you edited, ~/.bashrc.local and ~/.gitconfig are kept.")
 	if !*yes {
 		if !isTerminal(os.Stdin) {
 			fmt.Println("Run with --yes to confirm.")
@@ -90,53 +83,18 @@ func uninstallFile(c Config, cacheDir string) error {
 	}
 
 	bak := backupPath(cacheDir, dest)
-	legacy := false
-	if _, err := os.Lstat(bak); os.IsNotExist(err) && cacheErr == nil {
-		legacy = true
-		// Versions before the backup directory saved the original next to
-		// the file.
-		bak = dest + ".bak"
-	}
 	if _, err := os.Lstat(dest); os.IsNotExist(err) {
 		if _, err := os.Lstat(bak); err == nil {
 			if err := os.Rename(bak, dest); err != nil {
 				return err
 			}
-			if legacy {
-				fmt.Printf("↩️  restored %s from %s (saved by an older dotfiles version)\n", tildePath(dest), tildePath(bak))
-			} else {
-				fmt.Printf("↩️  restored %s\n", tildePath(dest))
-			}
+			fmt.Printf("↩️  restored %s\n", tildePath(dest))
 		}
 	}
 	if err := os.Remove(cacheFile); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	return nil
-}
-
-// cachedOrgNames finds the orgs dotfiles wrote ~/.gitconfig-org-<name> for.
-func cachedOrgNames(cacheDir string) []string {
-	matches, _ := filepath.Glob(filepath.Join(cacheDir, "templates", "git", "gitconfig-org-*"))
-	var names []string
-	for _, m := range matches {
-		names = append(names, strings.TrimPrefix(filepath.Base(m), "gitconfig-org-"))
-	}
-	return names
-}
-
-func mergeOrgs(orgs []OrgConfig, names []string) []OrgConfig {
-	have := map[string]bool{}
-	for _, o := range orgs {
-		have[o.Name] = true
-	}
-	for _, n := range names {
-		if !have[n] {
-			orgs = append(orgs, OrgConfig{Name: n})
-			have[n] = true
-		}
-	}
-	return orgs
 }
 
 // removeEmptyDirs removes dir and its subdirectories, as far as they are empty.

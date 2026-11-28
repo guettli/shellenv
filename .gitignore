@@ -1,3 +1,4 @@
 /.vscode
-/dotfiles
+/shellenv
 /dist
+/site

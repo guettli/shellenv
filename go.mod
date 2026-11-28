@@ -1,4 +1,4 @@
-module github.com/guettli/dotfiles
+module github.com/guettli/shellenv
 
 go 1.25.5
 

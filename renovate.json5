@@ -1,12 +1,10 @@
-// Renovate config. Renovate runs self-hosted from guettli/gitops
-// (.github/workflows/renovate.yml, job renovate-dotfiles, no commands
-// allowed).
+// Renovate config.
 //
-// It keeps the tool versions in templates/mise/dotfiles.toml current (the
-// tools every dotfiles user gets), plus Go modules and GitHub Actions. Weekly,
-// grouped into few PRs, 14 days after a release. A merged PR is released
-// automatically (.github/workflows/release.yml); users get it with
-// `dotfiles update`, the sandbox fleet with its next `go run ...@latest`.
+// It keeps the tool versions in templates/mise/shellenv.toml current (the
+// tools every shellenv user gets), plus Go modules, the repo's mise.toml and
+// GitHub Actions. Weekly, grouped into few PRs, 14 days after a release. A
+// merged PR is released automatically (.github/workflows/release.yml); users
+// get it with `shellenv update`.
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["config:recommended", "helpers:pinGitHubActionDigests"],
@@ -20,8 +18,8 @@
   automerge: false,
   mise: {
     // The tool list is a template deployed to
-    // ~/.config/mise/conf.d/dotfiles.toml, not a mise.toml of this repo.
-    managerFilePatterns: ["/^templates/mise/dotfiles\\.toml$/"],
+    // ~/.config/mise/conf.d/shellenv.toml, plus the repo's own mise.toml.
+    managerFilePatterns: ["/^templates/mise/shellenv\\.toml$/", "/^mise\\.toml$/"],
   },
   packageRules: [
     {
@@ -35,7 +33,7 @@
       groupName: null,
     },
     {
-      // Same for 0.x tools (fzf, bat, eza, zoxide, lazygit, prek), where a
+      // Same for 0.x tools (fzf, bat, eza, zoxide, prek), where a
       // minor release is the breaking one.
       matchManagers: ["mise"],
       matchCurrentValue: "/^0\\./",

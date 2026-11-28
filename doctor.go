@@ -31,7 +31,6 @@ func (d *doctor) warn(fix string, format string, a ...any) {
 
 func runDoctor(args []string) int {
 	fs := newFlagSet("doctor")
-	configPath := fs.String("config", "", "path to config.toml (default ~/.config/dotfiles/config.toml)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -42,29 +41,20 @@ func runDoctor(args []string) int {
 		return 1
 	}
 
-	// Version
 	current := getVersion()
 	if latest, err := latestVersion(); err != nil {
-		d.ok("dotfiles %s (could not check for updates: %v)", current, err)
+		d.ok("shellenv %s (could not check for updates: %v)", current, err)
 	} else if isNewer(latest, current) {
-		d.warn("dotfiles update", "dotfiles %s is installed, %s is available", current, latest)
+		d.warn("shellenv update", "shellenv %s is installed, %s is available", current, latest)
 	} else {
-		d.ok("dotfiles %s", current)
+		d.ok("shellenv %s", current)
 	}
 
-	// Config
-	cfg, err := loadUserConfig(homeDir, *configPath)
-	if err != nil {
-		d.warn("dotfiles init", "%v", err)
-		return finishDoctor(d)
-	}
-	d.ok("config: shell=%s, name=%q, email=%q", cfg.Shell, cfg.Name, cfg.PersonalEmail)
-
-	checkShell(d, cfg)
+	checkShell(d)
 	checkMise(d)
-	checkManagedFiles(d, homeDir, cfg)
-	checkCompletions(d, homeDir, cfg)
-	checkGit(d, homeDir, cfg)
+	checkManagedFiles(d, homeDir)
+	checkCompletions(d, homeDir)
+	checkGit(d, homeDir)
 	checkClipboard(d)
 
 	return finishDoctor(d)
@@ -80,39 +70,33 @@ func finishDoctor(d *doctor) int {
 	return 1
 }
 
-func checkShell(d *doctor, cfg UserConfig) {
+func checkShell(d *doctor) {
 	login := loginShell()
-	if filepath.Base(login) == cfg.Shell {
+	if filepath.Base(login) == "bash" {
 		d.ok("login shell is %s", login)
+	} else if bashPath, err := exec.LookPath("bash"); err != nil {
+		d.warn(installHint("bash"), "bash is not installed")
 	} else {
-		shellPath, err := exec.LookPath(cfg.Shell)
-		if err != nil {
-			d.warn(installHint(cfg.Shell), "%s is not installed", cfg.Shell)
-		} else {
-			d.warn("chsh -s "+shellPath+"\nor set shell = \""+filepath.Base(login)+"\" in ~/.config/dotfiles/config.toml",
-				"your login shell is %q, but the config says shell = %q", login, cfg.Shell)
-		}
+		d.warn("chsh -s "+bashPath, "your login shell is %q: shellenv sets up bash", login)
 	}
 
-	if cfg.Shell == "bash" {
-		if !fileExists("/usr/share/bash-completion/bash_completion") && !fileExists("/etc/bash_completion") &&
-			!fileExists("/opt/homebrew/etc/profile.d/bash_completion.sh") {
-			d.warn(installHint("bash-completion"), "bash-completion is not installed: Tab completes only file names")
+	if !fileExists("/usr/share/bash-completion/bash_completion") && !fileExists("/etc/bash_completion") &&
+		!fileExists("/opt/homebrew/etc/profile.d/bash_completion.sh") {
+		d.warn(installHint("bash-completion"), "bash-completion is not installed: Tab completes only file names")
+	}
+	// Login shells (ssh, macOS Terminal) read ~/.bash_profile instead of
+	// ~/.bashrc. It must load ~/.bashrc, or the setup is missing there.
+	home, _ := os.UserHomeDir()
+	for _, name := range []string{".bash_profile", ".bash_login", ".profile"} {
+		b, err := os.ReadFile(filepath.Join(home, name))
+		if err != nil {
+			continue
 		}
-		// Login shells (ssh, macOS Terminal) read ~/.bash_profile instead of
-		// ~/.bashrc. It must load ~/.bashrc, or the setup is missing there.
-		home, _ := os.UserHomeDir()
-		for _, name := range []string{".bash_profile", ".bash_login", ".profile"} {
-			b, err := os.ReadFile(filepath.Join(home, name))
-			if err != nil {
-				continue
-			}
-			if !bytes.Contains(b, []byte(".bashrc")) {
-				d.warn("echo '[ -f ~/.bashrc ] && . ~/.bashrc' >> ~/"+name,
-					"~/%s does not load ~/.bashrc, so login shells (ssh) miss the setup", name)
-			}
-			break // bash reads only the first one that exists
+		if !bytes.Contains(b, []byte(".bashrc")) {
+			d.warn("echo '[ -f ~/.bashrc ] && . ~/.bashrc' >> ~/"+name,
+				"~/%s does not load ~/.bashrc, so login shells (ssh) miss the setup", name)
 		}
+		break // bash reads only the first one that exists
 	}
 }
 
@@ -138,7 +122,7 @@ func fileExists(path string) bool {
 
 func checkMise(d *doctor) {
 	if _, err := exec.LookPath("mise"); err != nil {
-		d.warn("curl https://mise.run | sh\ndotfiles apply", "mise is not installed")
+		d.warn("curl https://mise.run | sh\nshellenv apply", "mise is not installed")
 		return
 	}
 	tools, err := baseMiseTools()
@@ -157,7 +141,7 @@ func checkMise(d *doctor) {
 		}
 	}
 	if len(missing) > 0 {
-		d.warn("dotfiles apply", "tools missing or outdated: %s", strings.Join(missing, ", "))
+		d.warn("shellenv apply", "tools missing or outdated: %s", strings.Join(missing, ", "))
 	} else {
 		d.ok("all %d tools installed", len(tools))
 	}
@@ -165,10 +149,10 @@ func checkMise(d *doctor) {
 
 // checkManagedFiles finds managed files which are missing, edited, or out of
 // date compared to this version's templates.
-func checkManagedFiles(d *doctor, homeDir string, cfg UserConfig) {
+func checkManagedFiles(d *doctor, homeDir string) {
 	cacheDir := cacheDirFor(homeDir)
 	var missing, edited, outdated []string
-	for _, c := range managedConfigs(homeDir, cfg) {
+	for _, c := range managedConfigs(homeDir) {
 		dest, err := os.ReadFile(c.Destination)
 		if err != nil {
 			missing = append(missing, tildePath(c.Destination))
@@ -186,12 +170,12 @@ func checkManagedFiles(d *doctor, homeDir string, cfg UserConfig) {
 	}
 	switch {
 	case len(missing) > 0:
-		d.warn("dotfiles apply", "not installed yet: %s", strings.Join(missing, ", "))
+		d.warn("shellenv apply", "not installed yet: %s", strings.Join(missing, ", "))
 	case len(outdated) > 0:
-		d.warn("dotfiles apply", "out of date: %s", strings.Join(outdated, ", "))
+		d.warn("shellenv apply", "out of date: %s", strings.Join(outdated, ", "))
 	}
 	if len(edited) > 0 {
-		d.warn("dotfiles diff   (shows the changes)\nMove your own settings to ~/.bashrc.local, ~/.zshrc.local or ~/.config/shell/local.sh",
+		d.warn("shellenv diff   (shows the changes)\nMove your own settings to ~/.bashrc.local",
 			"edited by hand (apply will stop): %s", strings.Join(edited, ", "))
 	}
 	if len(missing)+len(outdated)+len(edited) == 0 {
@@ -199,7 +183,7 @@ func checkManagedFiles(d *doctor, homeDir string, cfg UserConfig) {
 	}
 }
 
-func checkGit(d *doctor, homeDir string, cfg UserConfig) {
+func checkGit(d *doctor, homeDir string) {
 	if _, err := exec.LookPath("git"); err != nil {
 		d.warn(installHint("git"), "git is not installed")
 		return
@@ -207,22 +191,23 @@ func checkGit(d *doctor, homeDir string, cfg UserConfig) {
 	if err := checkXDGConfigHome(homeDir); err != nil {
 		d.warn("", "%v", err)
 	}
-	// ~/.gitconfig wins over the managed ~/.config/git/config, so an email
-	// there disables the per-org emails.
-	userFile := filepath.Join(homeDir, ".gitconfig")
-	out, err := exec.Command("git", "config", "--file", userFile, "user.email").Output()
-	email := strings.TrimSpace(string(out))
-	if err == nil && (len(cfg.Orgs) > 0 || email != cfg.PersonalEmail) {
-		d.warn("git config --file ~/.gitconfig --unset user.email",
-			"~/.gitconfig sets user.email = %s, which overrides the emails from the dotfiles config", email)
+	if !fileExists(filepath.Join(homeDir, ".gitconfig")) {
+		d.warn("shellenv apply", "~/.gitconfig is missing: `git config --global` would write into the managed ~/.config/git/config")
+	}
+	name, email := gitGlobal("user.name"), gitGlobal("user.email")
+	if name == "" || email == "" {
+		d.warn(identityFix, "git does not know your name and email yet")
 	} else {
-		d.ok("git identity comes from the dotfiles config")
+		d.ok("git commits as %s <%s>", name, email)
 	}
 }
 
 func checkClipboard(d *doctor) {
 	if runtime.GOOS != "linux" {
 		return
+	}
+	if _, err := exec.LookPath("clip.exe"); err == nil {
+		return // WSL: the Windows clipboard
 	}
 	switch {
 	case os.Getenv("WAYLAND_DISPLAY") != "":
@@ -238,21 +223,19 @@ func checkClipboard(d *doctor) {
 
 // checkCompletions finds kubectl completion files apply has not created yet
 // (kubectl installed after the last apply); the shells only source them.
-func checkCompletions(d *doctor, homeDir string, cfg UserConfig) {
+func checkCompletions(d *doctor, homeDir string) {
 	if _, err := exec.LookPath("kubectl"); err != nil {
 		return
 	}
-	for _, sh := range completionShells(cfg.Shell) {
-		path := filepath.Join(completionsDir(homeDir), "kubectl."+sh)
-		if fi, err := os.Stat(path); err != nil || fi.Size() == 0 {
-			// apply can only help if kubectl itself works.
-			if _, err := kubectlCompletion(sh); err != nil {
-				d.warn("", "kubectl does not work, so `k <Tab>` does not complete: %v", err)
-			} else {
-				d.warn("dotfiles apply", "kubectl completion for %s is missing, so `k <Tab>` does not complete", sh)
-			}
-			return
+	path := filepath.Join(completionsDir(homeDir), "kubectl.bash")
+	if fi, err := os.Stat(path); err != nil || fi.Size() == 0 {
+		// apply can only help if kubectl itself works.
+		if _, err := kubectlCompletion(); err != nil {
+			d.warn("", "kubectl does not work, so `k <Tab>` does not complete: %v", err)
+		} else {
+			d.warn("shellenv apply", "kubectl completion is missing, so `k <Tab>` does not complete")
 		}
+		return
 	}
 	d.ok("kubectl completion is set up")
 }

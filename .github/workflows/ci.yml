@@ -50,17 +50,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - run: go build -buildvcs=false -o /tmp/dotfiles .
-      - run: DOTFILES_BINARY=/tmp/dotfiles sh test/e2e.sh
+      - run: go build -buildvcs=false -o /tmp/shellenv .
+      - run: SHELLENV_BINARY=/tmp/shellenv sh test/e2e.sh
 
   e2e-macos:
-    # Coworkers with a Mac: a fresh home on a real macOS (bash 3.2, BSD tools,
-    # no getent). zsh chosen explicitly; "detect" lets init pick the shell from
-    # the login shell via dscl (the runner's is bash).
-    strategy:
-      fail-fast: false
-      matrix:
-        shell: [zsh, detect]
+    # A fresh home on a real macOS (bash 3.2, BSD tools, no getent).
     runs-on: macos-latest
     timeout-minutes: 20
     env:
@@ -71,14 +65,14 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - run: go build -buildvcs=false -o "$RUNNER_TEMP/dotfiles" .
+      - run: go build -buildvcs=false -o "$RUNNER_TEMP/shellenv" .
       - name: e2e in a fresh home
         run: |
           # Only the system's PATH: the runner image ships many tools
           # (incl. Homebrew ones) a new Mac does not have.
           export HOME="$RUNNER_TEMP/home" PATH=/usr/bin:/bin:/usr/sbin:/sbin
           mkdir -p "$HOME"
-          DOTFILES_BINARY="$RUNNER_TEMP/dotfiles" E2E_SHELL="${{ matrix.shell != 'detect' && matrix.shell || '' }}" sh test/e2e.sh
+          SHELLENV_BINARY="$RUNNER_TEMP/shellenv" sh test/e2e.sh
 
   goreleaser:
     # The release config must stay valid.

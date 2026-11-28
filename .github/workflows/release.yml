@@ -1,12 +1,12 @@
 name: Release
 
 # Every commit on main that passed CI is released: Renovate's tool bumps (and
-# everything else) reach users only through a release (`dotfiles update`,
-# install.sh, and the sandbox fleet's `go run ...@latest`). The commit gets the
-# next patch version; a v* tag pushed by hand is released as it is.
+# everything else) reach users only through a release (`shellenv update`,
+# install.sh, `go run ...@latest`). The commit gets the next patch version; a
+# v* tag pushed by hand is released as it is.
 #
-# After CI, not next to it: the fleet runs @latest, so a tag must never point
-# at a commit whose CI (e2e on Ubuntu, Fedora and macOS) failed.
+# After CI, not next to it: a tag must never point at a commit whose CI (e2e
+# on Ubuntu, Fedora and macOS) failed.
 #
 # Tag and release happen in this one job: a tag pushed with GITHUB_TOKEN does
 # not trigger other workflows.
@@ -48,7 +48,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          versions() { git tag --list 'v*' "$@" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V; }
+          versions() { git tag --list 'v*' "$@" | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V; }
           tag=$(versions --points-at HEAD | tail -n1)
           if [ -n "$tag" ] && gh release view "$tag" >/dev/null 2>&1; then
             echo "$tag is released already"
@@ -59,21 +59,26 @@ jobs:
             latest=$(versions | tail -n1)
             latest=${latest:-v0.0.0}
             # CI runs finish out of order: never release an older commit
-            # after a newer one, or @latest would roll the fleet back.
+            # after a newer one, or @latest would roll users back.
             if [ "$latest" != v0.0.0 ] && git merge-base --is-ancestor HEAD "$latest"; then
               echo "Already contained in $latest"
               echo "release=false" >>"$GITHUB_OUTPUT"
               exit 0
             fi
-            # Nothing for users changed (docs, CI, Renovate config): no release.
-            if ! git diff --name-only "$latest" HEAD |
-              grep -qvE '(^[^/]+\.md$|^\.github/|^renovate\.json5$|^test/|_test\.go$)'; then
+            # Nothing for users changed (docs, site, CI, repo tooling): no
+            # release. The very first release has nothing to compare with.
+            if [ "$latest" != v0.0.0 ] && ! git diff --name-only "$latest" HEAD |
+              grep -qvE '(^[^/]+\.md$|^docs/|^mkdocs\.yml$|^\.github/|^renovate\.json5$|^mise\.toml$|^prek\.toml$|^\.gitignore$|^LICENSE$|^test/|_test\.go$)'; then
               echo "No user-facing change since $latest"
               echo "release=false" >>"$GITHUB_OUTPUT"
               exit 0
             fi
-            IFS=. read -r major minor patch <<<"${latest#v}"
-            tag="v${major}.${minor}.$((patch + 1))"
+            if [ "$latest" = v0.0.0 ]; then
+              tag=v0.1.0
+            else
+              IFS=. read -r major minor patch <<<"${latest#v}"
+              tag="v${major}.${minor}.$((patch + 1))"
+            fi
             git tag "$tag"
             git push origin "$tag"
           fi

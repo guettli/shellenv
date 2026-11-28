@@ -13,14 +13,19 @@ directories where the shell looks for commands.
 
 ## Three levels
 
-Tools live on three levels. A level higher in the table wins: mise puts the project's tools in
-front of yours, and both in front of the system's, in `PATH`.
+Tools live on three levels:
 
 | Level | Install with | For |
 | --- | --- | --- |
-| **Project** (the git repository) | `mise use` | the exact versions this project needs, see [below](#tools-per-project) |
-| **You** (your home directory) | `mise use -g` | tools you want everywhere, see [below](#tools-for-you) |
 | **System** (root, all users) | `sudo apt install`, on macOS `brew` | the OS and its programs, see [OS packages](setup.md#os-packages) |
+| **You** (your home directory) | `mise use -g` | tools you want everywhere, see [below](#tools-for-you) |
+| **Project** (the git repository) | `mise use` | the exact versions this project needs, see [below](#tools-per-project) |
+
+On a server, the system level is often the only one. Nobody works in a home directory there:
+the packages come from `apt`, installed by a playbook.
+
+On your machine, a level lower in the table wins: mise puts your tools in front of the
+system's in `PATH`, and the project's tools in front of both.
 
 Prefer the project level. Then a colleague, CI and an AI agent all get the same versions, and
 nobody has to ask "which version do you have?".

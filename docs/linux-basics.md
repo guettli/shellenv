@@ -56,6 +56,7 @@ rm old/a.txt         # delete. There is no recycle bin.
     - `bat notes.txt` prints a file with colors and line numbers.
     - `toClipboard` and `fromClipboard` connect the shell with the clipboard (on WSL, the
       Windows clipboard): `rg -l TODO | toClipboard`, then paste the list into a mail or chat.
+      On a Linux desktop they need `wl-clipboard` or `xclip`; `shellenv doctor` tells you.
 
 ## Permissions and sudo
 
@@ -95,7 +96,8 @@ directory that is on `PATH`, or add its directory to `PATH`.
 
 !!! shellenv "With shellenv"
     shellenv's bashrc (`~/.config/shellenv/bashrc`, loaded at the top of `~/.bashrc`) puts
-    `~/.local/bin`, mise's shims and `~/bin` in front of `PATH`, in this order. [mise](mise.md) then puts your tools and the tools of the project you are in in
+    `~/.local/bin`, mise's shims and `~/bin` in front of `PATH`, in this order.
+    [mise](mise.md) then puts your own tools, and the tools of the project you are in, in
     front of all of them.
 
 ## Search

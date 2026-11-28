@@ -41,7 +41,7 @@ main() {
     else
         # Resolve the latest release once, so the archive and its checksum
         # come from the same release, even if a new one appears meanwhile.
-        tag=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$repo/releases/latest")
+        tag=$(curl -fsS -o /dev/null -w '%{redirect_url}' "$repo/releases/latest")
         tag=${tag##*/}
         case "$tag" in
         v*) ;;

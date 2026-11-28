@@ -634,41 +634,60 @@ func TestApplyRepairsMode(t *testing.T) {
 	}
 }
 
-// The "Committing as" line uses git's comment character, so git strips it.
+// The "Committing as" line uses git's comment character, so git strips it
+// again: a real commit keeps only the message.
 func TestPrepareCommitMsgCommentChar(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not installed")
 	}
-	hook, err := filepath.Abs("templates/git/hooks/prepare-commit-msg")
+	src, err := os.ReadFile("templates/git/hooks/prepare-commit-msg")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, tc := range []struct{ char, want string }{{"", "# Committing as: a@b.c\n"}, {";", "; Committing as: a@b.c\n"}, {"auto", "# Committing as: a@b.c\n"}} {
-		repo := t.TempDir()
-		run := func(args ...string) {
+	for _, cfg := range [][]string{
+		nil,
+		{"core.commentChar", ";"},
+		{"core.commentChar", "auto"},
+		{"core.commentString", "//"},
+	} {
+		dir := t.TempDir()
+		hooks := filepath.Join(dir, "hooks")
+		if err := os.MkdirAll(hooks, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(hooks, "prepare-commit-msg"), src, 0755); err != nil {
+			t.Fatal(err)
+		}
+		editor := filepath.Join(dir, "editor")
+		mustWrite(t, editor, "#!/bin/sh\n{ echo subject; cat \"$1\"; } > \"$1.t\" && mv \"$1.t\" \"$1\"\n")
+		if err := os.Chmod(editor, 0755); err != nil {
+			t.Fatal(err)
+		}
+		repo := filepath.Join(dir, "repo")
+		git := func(args ...string) string {
 			t.Helper()
 			cmd := exec.Command("git", args...)
 			cmd.Dir = repo
-			cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
-			if out, err := cmd.CombinedOutput(); err != nil {
-				t.Fatalf("git %v: %v %s", args, err, out)
+			cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1", "GIT_EDITOR="+editor)
+			out, err := cmd.Output()
+			if err != nil {
+				t.Fatalf("git %v: %v", args, err)
 			}
+			return string(out)
 		}
-		run("init", "-q")
-		run("config", "user.email", "a@b.c")
-		if tc.char != "" {
-			run("config", "core.commentChar", tc.char)
+		if err := os.MkdirAll(repo, 0755); err != nil {
+			t.Fatal(err)
 		}
-		msg := filepath.Join(repo, "MSG")
-		mustWrite(t, msg, "")
-		cmd := exec.Command("sh", hook, msg)
-		cmd.Dir = repo
-		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("hook: %v %s", err, out)
+		git("init", "-q")
+		git("config", "user.email", "a@b.c")
+		git("config", "user.name", "A")
+		git("config", "core.hooksPath", hooks)
+		if cfg != nil {
+			git("config", cfg[0], cfg[1])
 		}
-		if got := readFile(t, msg); got != tc.want {
-			t.Errorf("commentChar %q: got %q, want %q", tc.char, got, tc.want)
+		git("commit", "-q", "--allow-empty")
+		if got := git("log", "-1", "--format=%B"); strings.TrimSpace(got) != "subject" {
+			t.Errorf("config %v: message = %q", cfg, got)
 		}
 	}
 }

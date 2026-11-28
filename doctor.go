@@ -183,7 +183,7 @@ func checkManagedFiles(d *doctor, homeDir string) {
 	}
 	if len(edited) > 0 {
 		d.warn("shellenv diff   (shows the changes)\nMove your own settings to ~/.bashrc (bash) or ~/.gitconfig (git)",
-			"edited by hand (apply will stop): %s", strings.Join(edited, ", "))
+			"edited by hand, or not written by shellenv (apply will stop): %s", strings.Join(edited, ", "))
 	}
 	if len(foreign) > 0 {
 		d.warn("shellenv apply", "not written by shellenv (apply saves them as a backup, then replaces them): %s", strings.Join(foreign, ", "))

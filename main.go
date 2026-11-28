@@ -349,7 +349,7 @@ func processConfig(config Config, data any, cacheDir string, command string, for
 		fmt.Printf("   unchanged %s\n", config.Destination)
 		os.Remove(newFile)
 		// Repair the mode, for example a hook that lost its execute bit.
-		if info, err := os.Lstat(config.Destination); err == nil && info.Mode().IsRegular() && info.Mode().Perm() != mode.Perm() {
+		if info, err := os.Lstat(config.Destination); err == nil && config.Mode != 0 && info.Mode().IsRegular() && info.Mode().Perm() != mode.Perm() {
 			if err := os.Chmod(config.Destination, mode.Perm()); err != nil {
 				return fmt.Errorf("failed to set mode of %s: %w", config.Destination, err)
 			}
@@ -479,6 +479,10 @@ func runDiffCommand(destPath string, compareContent []byte, labelA string, label
 		return nil
 	}
 
+	if current, err := os.ReadFile(destPath); err == nil && bytes.Equal(current, compareContent) {
+		fmt.Printf("   %s is up to date.\n", destPath)
+		return nil
+	}
 	if _, err := exec.LookPath("diff"); err != nil {
 		return fmt.Errorf("the diff command is missing. Install it: %s", installHint("diffutils"))
 	}

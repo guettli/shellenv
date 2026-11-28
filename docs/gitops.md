@@ -54,6 +54,8 @@ nodes. A node is then a YAML object in git, like a deployment: Cluster API creat
 upgrades it, and replaces it when it breaks. Nobody logs in to a node, and nobody patches it by
 hand. A broken or outdated node is not repaired: it is replaced.
 
+How that looks in full: [Serious infrastructure](serious-infra.md).
+
 See the [k3s docs](https://docs.k3s.io/), the [RKE2 docs](https://docs.rke2.io/), the
 [Cluster API book](https://cluster-api.sigs.k8s.io/) and the
 [Kubernetes docs](https://kubernetes.io/docs/home/) for more, or ask your favorite AI tool.

@@ -22,6 +22,9 @@ them.
   (copy) of every pod, and use
   [PodDisruptionBudgets](https://kubernetes.io/docs/tasks/run-application/configure-pdb/), so
   Kubernetes knows how many may be down at the same time.
+- **No forced drain.** A drain waits until the PodDisruptionBudgets allow it. Never force it,
+  and set no drain timeout in Cluster API. Example: while CloudNativePG copies the data to a
+  second node, the drain must not interrupt that copy.
 - **Servers are rebooted every week.** A tool does it, one node after the other, for example
   [kured](https://kured.dev/). Or Cluster API replaces the nodes with fresh ones. A node with an
   *uptime* (time since the last reboot) of more than 8 days means something is wrong.

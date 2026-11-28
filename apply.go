@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"flag"
 	"fmt"
 	"io"
@@ -129,6 +130,11 @@ func runApplyOrDiff(command string, args []string) int {
 		}
 	}
 
+	if err := removeRetired(homeDir, cacheDir, command); err != nil {
+		fmt.Printf("❌ %v\n", err)
+		hasErrors = true
+	}
+
 	// ~/.gitconfig must exist before `git config --global` writes the
 	// identity, or git would write it into the managed ~/.config/git/config.
 	if gitConfigOK {
@@ -206,10 +212,6 @@ func managedConfigs(homeDir string) []Config {
 			Destination: filepath.Join(homeDir, ".config", "atuin", "config.toml"),
 		},
 		{
-			Source:      "templates/tealdeer/config.toml",
-			Destination: filepath.Join(homeDir, ".config", "tealdeer", "config.toml"),
-		},
-		{
 			Source:      "templates/tmux/tmux.conf",
 			Destination: filepath.Join(homeDir, ".tmux.conf"),
 		},
@@ -272,4 +274,69 @@ func prompt(in *bufio.Reader, out io.Writer, question, def string) (string, erro
 		return def, nil
 	}
 	return line, nil
+}
+
+// retiredConfigs are files that older shellenv versions managed. apply and
+// uninstall remove them, but only if they are unchanged since shellenv wrote
+// them (the cache still has that version). Their templates are gone.
+func retiredConfigs(homeDir string) []Config {
+	return []Config{
+		{
+			Source:      "templates/tealdeer/config.toml",
+			Destination: filepath.Join(homeDir, ".config", "tealdeer", "config.toml"),
+		},
+	}
+}
+
+func removeRetired(homeDir, cacheDir, command string) error {
+	for _, c := range retiredConfigs(homeDir) {
+		cacheFile := cacheFileFor(c, cacheDir)
+		cached, err := os.ReadFile(cacheFile)
+		if os.IsNotExist(err) {
+			continue // shellenv never wrote it, or forgot it already
+		} else if err != nil {
+			return err
+		}
+		dest := c.Destination
+		current, err := os.ReadFile(dest)
+		exists := err == nil
+		if err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("%s: %w", tildePath(dest), err)
+		}
+		unchanged := exists && bytes.Equal(current, cached)
+
+		if command != "apply" {
+			switch {
+			case unchanged:
+				fmt.Printf("🗑  would remove %s (no longer used)\n", tildePath(dest))
+			case exists:
+				fmt.Printf("   would keep %s (edited by hand, no longer used)\n", tildePath(dest))
+			}
+			continue
+		}
+
+		if unchanged {
+			if err := os.Remove(dest); err != nil {
+				return err
+			}
+			fmt.Printf("🗑  removed %s (no longer used)\n", tildePath(dest))
+			exists = false
+		} else if exists {
+			fmt.Printf("   kept %s (edited by hand, no longer used by shellenv)\n", tildePath(dest))
+		}
+		if !exists {
+			bak := backupPath(cacheDir, dest)
+			if _, err := os.Lstat(bak); err == nil {
+				if err := os.Rename(bak, dest); err != nil {
+					return err
+				}
+				fmt.Printf("↩️  restored %s\n", tildePath(dest))
+			}
+		}
+		// Forget the file, so the next apply does not report it again.
+		if err := os.Remove(cacheFile); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	return nil
 }

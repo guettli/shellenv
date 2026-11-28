@@ -32,8 +32,6 @@ else
 fi
 export LESS="-Ri"
 export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/ripgreprc"
-# Same config location on macOS as on Linux.
-export TEALDEER_CONFIG_DIR="$HOME/.config/tealdeer"
 
 if [[ $- == *i* ]]; then
     # Bash completion (from the system package: apt install bash-completion)
@@ -61,10 +59,6 @@ if [[ $- == *i* ]]; then
     # [env] (for example `_.file = ".env"`) when you cd into the project.
     if command -v mise >/dev/null; then
         eval "$(mise activate bash)"
-    fi
-    # `z foo` jumps to the most used directory matching "foo".
-    if command -v zoxide >/dev/null; then
-        eval "$(zoxide init bash)"
     fi
 
     if command -v fzf >/dev/null; then

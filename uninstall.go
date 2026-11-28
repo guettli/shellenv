@@ -22,7 +22,7 @@ func runUninstall(args []string) int {
 	}
 	cacheDir := cacheDirFor(homeDir)
 
-	configs := managedConfigs(homeDir)
+	configs := append(managedConfigs(homeDir), retiredConfigs(homeDir)...)
 
 	fmt.Println("This removes the files shellenv wrote and restores the ones which were")
 	fmt.Println("there before (from " + tildePath(backupRoot(cacheDir)) + ").")

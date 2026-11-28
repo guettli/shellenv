@@ -44,12 +44,10 @@ ones.
 | [Starship](https://starship.rs/) | The [prompt](prompt.md) |
 | [Atuin](https://docs.atuin.sh/) | Ctrl-R: search your shell history. It stays on your machine unless you run `atuin login` |
 | [fzf](https://github.com/junegunn/fzf) | Fuzzy search: `**<Tab>` |
-| [zoxide](https://github.com/ajeetdsouza/zoxide) | `z <dir>`: jump to directories |
 | [micro](https://micro-editor.github.io/) | Simple terminal editor, the default `$EDITOR` (in VS Code's terminal: VS Code) |
 | [bat](https://github.com/sharkdp/bat) | `cat` with colors |
 | [ripgrep](https://github.com/BurntSushi/ripgrep) | `rg`: search text |
 | [fd](https://github.com/sharkdp/fd) | Find files |
-| [tealdeer](https://github.com/tealdeer-rs/tealdeer) | `tldr <command>`: short examples |
 | [prek](https://prek.j178.dev/) | Runs the git hooks of a repository |
 | [betterleaks](https://github.com/betterleaks/betterleaks) | Finds secrets before you commit them |
 | [gh](https://cli.github.com/) | The GitHub CLI: pull requests, CI status, see [forges](git.md#forges) |

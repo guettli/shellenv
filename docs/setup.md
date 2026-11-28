@@ -8,19 +8,21 @@ and most AI tools work in it. Good extensions to start:
 [ShellCheck](https://marketplace.visualstudio.com/items?itemName=timonwong.shellcheck) and
 [GitHub Pull Requests](https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-pull-request-github).
 
-The best part is the built-in terminal (menu **Terminal**, **New Terminal**). It is a normal
-bash, right next to your files. When a command prints a file name with a line number, Ctrl-click
-it (Cmd-click on macOS), and VS Code opens the file at that line:
+The best part is the built-in terminal (menu **Terminal**, **New Terminal**): your shell, right
+next to your files. On Windows, it is a Linux shell once VS Code is
+[connected to WSL](#windows-wsl). When a command prints a file name with a line number,
+Ctrl-click it (Cmd-click on macOS),
+and VS Code opens the file at that line:
 
 ```text
-$ rg ntp_server
+$ rg ntp_server        # output as configured by shellenv
 roles/ntp/defaults/main.yml:3:1:ntp_server: ntp1.example.com
 ```
 
 This works for `rg`, error messages, ShellCheck, Ansible and test output. No copying of paths,
 no searching for the line. You will use this every day.
 
-!!! note "Do real pros use vim?"
+!!! note "Do real pros use vi?"
     Some do, and that is fine. But "pros use vi" is an outdated myth. Good engineers use the
     tool that makes them fast, and for most people that is a modern editor. You only need a
     few [vim keys](ssh-and-vim.md#vim) for the rare edit on a server.
@@ -30,19 +32,22 @@ no searching for the line. You will use this every day.
 | You use | What to do |
 | --- | --- |
 | **Linux** | Fine. Go to [Linux](#linux) |
-| **macOS** | Fine. Go to [macOS](#macos) |
+| **macOS** | Fine, but less tested. Go to [macOS](#macos) |
 | **Windows** | Use WSL, it gives you a real Linux. Go to [Windows: WSL](#windows-wsl) |
 
 ## Linux
 
-Open a terminal and [install shellenv](index.md#install). Install
-[VS Code](https://code.visualstudio.com/docs/setup/linux) the way your distribution recommends.
-
-Install the [OS packages](#os-packages) below, too.
+1. Install [VS Code](https://code.visualstudio.com/docs/setup/linux) the way your distribution
+   recommends.
+2. Install the [OS packages](#os-packages) below.
+3. Open a terminal and [install shellenv](index.md#install).
 
 ## macOS
 
-shellenv should work on macOS, too. It is less tested there. Run `shellenv doctor`: it tells
+1. Install [VS Code](https://code.visualstudio.com/docs/setup/mac).
+2. Open a terminal and [install shellenv](index.md#install).
+
+shellenv should work on macOS, too, but it is less tested there. Run `shellenv doctor`: it tells
 you what to change.
 
 ## Windows: WSL
@@ -56,8 +61,9 @@ virtual machine to manage, no dual boot.
 2. Use [Windows Terminal](https://learn.microsoft.com/windows/terminal/). It has a tab for
    Ubuntu.
 3. Install [VS Code](https://code.visualstudio.com/) on Windows, with the
-   [WSL extension](https://code.visualstudio.com/docs/remote/wsl). Install other extensions
-   from a VS Code window that is connected to WSL, so they run in Linux.
+   [WSL extension](https://code.visualstudio.com/docs/remote/wsl). Install the other extensions
+   (the ones [above](#use-vs-code)) from a VS Code window that is connected to WSL, so they run
+   in Linux.
 4. Open the Ubuntu tab and [install shellenv](index.md#install).
 
 !!! warning "Work in the Linux file system"

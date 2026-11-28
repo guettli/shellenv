@@ -116,6 +116,5 @@ or `winget` (Windows).
 | --- | --- | --- |
 | [CopyQ](https://hluk.github.io/CopyQ/) | Clipboard history: everything you copied, searchable. On WSL, install it on Windows: it sees the clipboard shared with Linux | `sudo apt install copyq`, Windows: `winget install hluk.CopyQ` |
 | bash-completion | Tab completion for more commands | `sudo apt install bash-completion` |
-| ca-certificates | Trusted certificates for HTTPS | Usually there already |
 
 See the linked guides for more, or ask your favorite AI tool.

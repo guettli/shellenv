@@ -94,8 +94,8 @@ type -a python3               # all of them, first one wins
 directory that is on `PATH`, or add its directory to `PATH`.
 
 !!! shellenv "With shellenv"
-    `~/.bashrc` puts `~/.local/bin`, mise's shims and `~/bin` in front of `PATH`, in this
-    order. [mise](mise.md) then puts your tools and the tools of the project you are in in
+    shellenv's bashrc (`~/.config/shellenv/bashrc`, loaded at the top of `~/.bashrc`) puts
+    `~/.local/bin`, mise's shims and `~/bin` in front of `PATH`, in this order. [mise](mise.md) then puts your tools and the tools of the project you are in in
     front of all of them.
 
 ## Search

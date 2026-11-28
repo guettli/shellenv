@@ -18,14 +18,13 @@ nav:
   - Git: git.md
   - mise: mise.md
   - Secrets in .env: secrets.md
-  - Checks: checks.md
+  - prek: prek.md
   - CI/CD and GitOps: gitops.md
   - Bash or Ansible?: bash-vs-ansible.md
   - Serious infrastructure: serious-infra.md
   - Working with AI: ai.md
   - Reference: reference.md
   - Additional tools: additional-tools.md
-  - vim: vim.md
 
 theme:
   name: material

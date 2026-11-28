@@ -4,7 +4,7 @@ Small helpers for the shell. You don't need them to start. Try them once you fee
 the shell.
 
 !!! shellenv "With shellenv"
-    shellenv installs all tools on this page and sets them up in `~/.bashrc`.
+    shellenv installs all tools on this page and sets them up in shellenv's bashrc.
 
 ## micro: a simple editor in the terminal { #micro }
 
@@ -16,7 +16,7 @@ micro notes.txt
 ```
 
 Programs like git open the editor in `$EDITOR`, for example for a commit message. On a server
-without micro, use [vim](vim.md).
+without micro, use `vi`.
 
 !!! shellenv "With shellenv"
     shellenv makes micro the default editor (`$EDITOR`). In the terminal of VS Code, it is VS

@@ -8,7 +8,7 @@ It changes your [`PATH`](linux-basics.md#path-where-the-shell-finds-commands): t
 directories where the shell looks for commands.
 
 !!! shellenv "With shellenv"
-    shellenv installs mise, activates it in `~/.bashrc`, puts mise's *shims* on `PATH`, and
+    shellenv installs mise, activates it in shellenv's bashrc, puts mise's *shims* on `PATH`, and
     uses mise to install all its own tools.
 
 ## Three levels

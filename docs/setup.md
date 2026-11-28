@@ -33,6 +33,9 @@ no searching for the line. You will love this every day.
 | **macOS** | Fine, but less tested. Go to [macOS](#macos) |
 | **Windows** | Use WSL, it gives you a real Linux. Go to [Windows: WSL](#windows-wsl) |
 
+**Which Linux?** Take the latest Ubuntu LTS (long term support): on WSL, in a VM, and on a new
+machine. It is what most guides and colleagues use.
+
 ## Linux
 
 1. Install [VS Code](https://code.visualstudio.com/docs/setup/linux) the way your distribution
@@ -54,7 +57,7 @@ WSL (Windows Subsystem for Linux) runs a real Linux next to Windows. You need no
 virtual machine to manage, no dual boot.
 
 1. Install WSL with Ubuntu: [Microsoft's guide](https://learn.microsoft.com/windows/wsl/install).
-   It is one command in an admin terminal: `wsl --install`. It needs admin rights and
+   It is one command in an admin terminal: `wsl --install`. It installs the current Ubuntu LTS. It needs admin rights and
    virtualization in the BIOS. On a company laptop, you may need a ticket to IT.
 2. Use [Windows Terminal](https://learn.microsoft.com/windows/terminal/). It has a tab for
    Ubuntu.

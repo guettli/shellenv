@@ -26,7 +26,8 @@ func runUninstall(args []string) int {
 
 	fmt.Println("This removes the files shellenv wrote and restores the ones which were")
 	fmt.Println("there before (from " + tildePath(backupRoot(cacheDir)) + ").")
-	fmt.Println("Files you edited, ~/.bashrc.local and ~/.gitconfig are kept.")
+	fmt.Println("~/.bashrc stays, without the shellenv block. Files you edited, ~/.bashrc.local")
+	fmt.Println("and ~/.gitconfig are kept.")
 	if !*yes {
 		if !isTerminal(os.Stdin) {
 			fmt.Println("Run with --yes to confirm.")
@@ -45,6 +46,10 @@ func runUninstall(args []string) int {
 			fmt.Printf("❌ %s: %v\n", tildePath(c.Destination), err)
 			problems++
 		}
+	}
+	if err := removeBashrcBlock(homeDir, cacheDir); err != nil {
+		fmt.Printf("❌ ~/.bashrc: %v\n", err)
+		problems++
 	}
 	// Remove empty directories of the cache, so a later apply starts fresh.
 	removeEmptyDirs(cacheDir)

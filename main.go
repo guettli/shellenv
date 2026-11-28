@@ -30,10 +30,10 @@ type Config struct {
 	// NoAdopt: an existing file which shellenv did not write is an error
 	// (not backed up and replaced), unless --force.
 	NoAdopt bool
-	// LocalFile is the user's own, unmanaged companion file (~/.bashrc.local).
-	// Lines appended to Destination (by installers like conda or nvm) are
-	// moved there by apply, and the "local modification" error points to it.
-	LocalFile string
+	// EditHint is where the user should put their own changes instead
+	// (~/.bashrc for shellenv's bashrc). The "local modification" error
+	// names it.
+	EditHint string
 	// Data is the template data; nil means the default TemplateData.
 	Data any
 }
@@ -305,8 +305,6 @@ func processConfig(config Config, data any, cacheDir string, command string, for
 	}
 
 	newFile := config.Destination + ".new"
-	// Lines appended to the destination, to be moved to config.LocalFile.
-	var appendedTail []byte
 
 	// 2. Check for local modifications if destination exists
 	if fileInfo, err := os.Lstat(config.Destination); err == nil {
@@ -322,7 +320,7 @@ func processConfig(config Config, data any, cacheDir string, command string, for
 			// normal template update (or the cache is stale) and is safe to overwrite.
 			if cacheBytes, err := os.ReadFile(cacheFile); err == nil {
 				if !bytes.Equal(cacheBytes, destBytes) {
-					if appendedTail, err = handleLocalModification(config, cacheDir, cacheBytes, destBytes, renderedContent, newFile, force); err != nil {
+					if err := handleLocalModification(config, cacheDir, renderedContent, newFile, force); err != nil {
 						return err
 					}
 				}
@@ -332,13 +330,8 @@ func processConfig(config Config, data any, cacheDir string, command string, for
 					return fmt.Errorf("%s exists and was not written by shellenv. Move its settings to %s and delete it (or use --force to back it up and replace it)",
 						config.Destination, adoptHint(config))
 				}
-				bak, err := backupFile(cacheDir, config.Destination)
-				if err != nil {
+				if _, err := backupFile(cacheDir, config.Destination); err != nil {
 					return err
-				}
-				if config.LocalFile != "" {
-					fmt.Printf("   Your old %s was saved to %s. If it had settings you need (conda, nvm, ...), copy them to %s\n",
-						tildePath(config.Destination), tildePath(bak), tildePath(config.LocalFile))
 				}
 			} else {
 				return fmt.Errorf("read cache %s: %w", cacheFile, err)
@@ -363,16 +356,6 @@ func processConfig(config Config, data any, cacheDir string, command string, for
 		return nil
 	}
 
-	// Move appended lines to the local file BEFORE rewriting the destination:
-	// if anything fails in between, the lines are still in the destination,
-	// and appendToLocalFile skips a block that is already there.
-	if len(appendedTail) > 0 {
-		if err := appendToLocalFile(config.LocalFile, config.Destination, appendedTail); err != nil {
-			return fmt.Errorf("move appended lines to %s: %w", config.LocalFile, err)
-		}
-		fmt.Printf("   Moved the lines appended to %s into %s\n", tildePath(config.Destination), tildePath(config.LocalFile))
-	}
-
 	if err := writeFileAtomic(config.Destination, renderedContent, mode); err != nil {
 		return fmt.Errorf("failed to write destination file: %w", err)
 	}
@@ -389,63 +372,27 @@ func processConfig(config Config, data any, cacheDir string, command string, for
 }
 
 // handleLocalModification deals with a destination which differs from what
-// shellenv wrote last time (cacheBytes). Lines appended at the end (what
-// installers do) are moved to config.LocalFile. Other edits are an error,
-// unless force: then the edited file is backed up and replaced.
-func handleLocalModification(config Config, cacheDir string, cacheBytes, destBytes, renderedContent []byte, newFile string, force bool) (appended []byte, err error) {
-	if config.LocalFile != "" && bytes.HasPrefix(destBytes, cacheBytes) {
-		tail := destBytes[len(cacheBytes):]
-		if len(bytes.TrimSpace(tail)) > 0 {
-			return tail, nil
-		}
-		return nil, nil
-	}
-
+// shellenv wrote last time. That is an error, unless force: then the edited
+// file is backed up and replaced.
+func handleLocalModification(config Config, cacheDir string, renderedContent []byte, newFile string, force bool) error {
 	fmt.Printf("\n⚠️ LOCAL MODIFICATION DETECTED: %s\n", config.Destination)
 	if err := os.WriteFile(newFile, renderedContent, 0644); err != nil {
-		return nil, fmt.Errorf("failed to write %s for diffing: %w", newFile, err)
+		return fmt.Errorf("failed to write %s for diffing: %w", newFile, err)
 	}
 	fmt.Printf("   To see diff execute:\n   diff %s %s\n", config.Destination, newFile)
 	if !force {
 		where := "the shellenv templates"
-		if config.LocalFile != "" {
-			where = config.LocalFile + " (shellenv never touches that file)"
+		if config.EditHint != "" {
+			where = config.EditHint
 		}
-		return nil, fmt.Errorf("local modifications detected in %s. Move your changes to %s, or use --force to back up your version and overwrite it", config.Destination, where)
+		return fmt.Errorf("local modifications detected in %s. Move your changes to %s, or use --force to back up your version and overwrite it", config.Destination, where)
 	}
 	bak, err := backupFile(cacheDir, config.Destination)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	fmt.Printf("   Continuing anyway because --force was used. Your version was saved to %s\n", bak)
-	return nil, nil
-}
-
-// appendToLocalFile appends lines which were added to dest to the user's own
-// local file.
-func appendToLocalFile(localFile, dest string, tail []byte) error {
-	if err := os.MkdirAll(filepath.Dir(localFile), 0755); err != nil {
-		return err
-	}
-	// Already moved by an earlier, interrupted apply: don't add it twice.
-	if existing, err := os.ReadFile(localFile); err == nil &&
-		bytes.HasSuffix(bytes.TrimRight(existing, "\n"), bytes.TrimRight(bytes.TrimLeft(tail, "\n"), "\n")) {
-		return nil
-	}
-	f, err := os.OpenFile(localFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
-	if err != nil {
-		return err
-	}
-	block := fmt.Sprintf("\n# Moved here from %s by `shellenv apply` on %s\n", tildePath(dest), time.Now().Format("2006-01-02"))
-	block += strings.TrimLeft(string(tail), "\n")
-	if !strings.HasSuffix(block, "\n") {
-		block += "\n"
-	}
-	if _, err := f.WriteString(block); err != nil {
-		f.Close()
-		return err
-	}
-	return f.Close()
+	return nil
 }
 
 // backupRoot is where shellenv keeps copies of files it replaced.

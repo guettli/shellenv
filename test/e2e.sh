@@ -16,7 +16,10 @@ git config --global user.email ci@example.com
 SHELLENV_BINARY="$SHELLENV_BINARY" sh ./install.sh </dev/null
 export PATH="$HOME/.local/bin:$PATH"
 
-grep -q 'alias old=yes' "$HOME/.local/state/shellenv/backup$rc"
+# ~/.bashrc stays the user's file: shellenv only adds its block.
+grep -q 'alias old=yes' "$rc"
+test "$(grep -c '>>> shellenv >>>' "$rc")" = 1
+test -f "$HOME/.config/shellenv/bashrc"
 
 # The new interactive shell has the tools.
 tools="starship atuin fzf bat micro rg fd prek betterleaks gh"
@@ -25,13 +28,13 @@ bash -ic "command -v $tools && alias ll" </dev/null
 # A second apply changes nothing.
 shellenv apply </dev/null >"$HOME/apply2.log" 2>&1 || { cat "$HOME/apply2.log"; exit 1; }
 cat "$HOME/apply2.log"
-if grep -q '✅ Applied' "$HOME/apply2.log"; then exit 1; fi
+if grep -q '✅ Applied\|✅ Added\|is yours' "$HOME/apply2.log"; then exit 1; fi
 
-# An installer appends to ~/.bashrc: apply moves it to ~/.bashrc.local.
+# An installer appends to ~/.bashrc: apply leaves it alone.
 echo 'export FROM_INSTALLER=1' >>"$rc"
 shellenv apply </dev/null
-grep -q FROM_INSTALLER "$rc.local"
-if grep -q FROM_INSTALLER "$rc"; then exit 1; fi
+grep -q FROM_INSTALLER "$rc"
+test "$(grep -c '>>> shellenv >>>' "$rc")" = 1
 test "$(bash -ic 'echo $FROM_INSTALLER' </dev/null 2>/dev/null | tail -n1)" = 1
 
 # The identity stayed in ~/.gitconfig, the managed file has the hooks.
@@ -57,8 +60,11 @@ grep -q 'betterleaks found a secret' "$HOME/leak.log"
 shellenv doctor || true
 shellenv tips >/dev/null
 
-# Uninstall restores the old rc file.
+# Uninstall removes the block and shellenv's files, the rest stays.
 shellenv uninstall --yes
 grep -q 'alias old=yes' "$rc"
+grep -q FROM_INSTALLER "$rc"
+if grep -q 'shellenv' "$rc"; then exit 1; fi
+test ! -e "$HOME/.config/shellenv/bashrc"
 test ! -e "$HOME/.config/git/config"
 echo "e2e OK"

@@ -37,10 +37,12 @@ Projects
   tmux            Keep programs running after closing the terminal
 
 Your own settings
-  ~/.bashrc.local   Your bash settings (aliases, exports, ...)
+  ~/.bashrc         Your bash settings (aliases, exports, ...). shellenv only
+                    adds one block that loads ~/.config/shellenv/bashrc.
+                    Put your lines below it, so they win.
   ~/.gitconfig      Your git settings (they win over the managed ones)
-  shellenv never changes ~/.bashrc.local. It only creates ~/.gitconfig and
-  sets your name and email there, if git has none. Do not edit ~/.bashrc.
+  shellenv only creates ~/.gitconfig and sets your name and email there, if
+  git has none. Do not edit the files below ~/.config/shellenv.
 
 Keeping it up to date
   shellenv update     Get the newest version and apply it

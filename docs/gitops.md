@@ -44,7 +44,18 @@ way, with a stronger focus on security.
 
 Docker and Podman are still fine to build images and to try something locally.
 
-See the [k3s docs](https://docs.k3s.io/), the [RKE2 docs](https://docs.rke2.io/) and the
+### The goal: Kubernetes all the way { #cluster-api }
+
+The final goal is Kubernetes. You need Ansible only as long as you manage Linux machines
+yourself: the operating system, the packages, k3s or RKE2 on top.
+
+In the long run, let [Cluster API](https://cluster-api.sigs.k8s.io/) manage the Kubernetes
+nodes. A node is then a YAML object in git, like a deployment: Cluster API creates the machine,
+upgrades it, and replaces it when it breaks. Nobody logs in to a node, and nobody patches it by
+hand. A broken or outdated node is not repaired: it is replaced.
+
+See the [k3s docs](https://docs.k3s.io/), the [RKE2 docs](https://docs.rke2.io/), the
+[Cluster API book](https://cluster-api.sigs.k8s.io/) and the
 [Kubernetes docs](https://kubernetes.io/docs/home/) for more, or ask your favorite AI tool.
 
 ## Secrets in git: sops and age { #sops }

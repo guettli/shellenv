@@ -3,6 +3,10 @@
 Git records every change to your files: who, when, and why. You can go back to any version. With
 git, scripts and configs become a shared, reviewed project instead of files on someone's laptop.
 
+A **repository** (short: **repo**) is a directory that git tracks: your files plus their whole
+history, in the hidden `.git` directory. You clone a repo from a [git forge](#forges) like GitHub,
+work in your copy, and push your changes back.
+
 ## Five minutes of git
 
 ```bash

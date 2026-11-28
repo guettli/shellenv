@@ -47,6 +47,7 @@ theme:
 
 extra_css:
   - stylesheets/postit.css
+  - stylesheets/shellenv-box.css
 
 plugins:
   - search

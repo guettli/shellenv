@@ -1,14 +1,20 @@
 # Linux basics
 
-The shell is a program that runs your commands. shellenv sets up **bash**, the default shell on
-most Linux systems. Type a command, press Enter, read the output.
+The shell is a program that runs your commands. On most Linux systems, it is **bash**. Type a
+command, press Enter, read the output.
+
+Plain text on these pages is true on every Linux. Boxes like this one show what shellenv sets
+up for you:
+
+!!! shellenv "With shellenv"
+    shellenv sets up bash for you, with the tools and settings in these boxes.
 
 ## Moving around
 
 ```bash
 pwd              # where am I?
 ls               # what is here?
-ll               # the same, with details and hidden files
+ls -la           # the same, with details and hidden files
 cd projects      # go into a directory
 cd ..            # one level up
 cd               # back to your home directory (~)
@@ -18,12 +24,15 @@ Coming from Windows? Paths use `/`, not `\`. There are no drive letters: everyth
 `/`, and your files are in your home directory `~`. Names are case-sensitive: `Notes.txt` and
 `notes.txt` are two files.
 
-**Tab** completes names. If there are several matches, each Tab shows the next one (Shift-Tab
-goes back). Type `**` and press Tab to search for a file by fuzzy search
-([fzf](https://github.com/junegunn/fzf)): `cat **<Tab>`.
+**Tab** completes names. **Ctrl-R** searches the commands you typed before.
 
-**Ctrl-R** searches every command you ever typed. Type a few letters, press Enter to run it, or
-Tab to edit it first. See [Atuin](atuin.md).
+!!! shellenv "With shellenv"
+    - `ll` is short for `ls -alF`.
+    - If there are several matches, each Tab shows the next one (Shift-Tab goes back).
+    - Type `**` and press Tab to search for a file by fuzzy search
+      ([fzf](https://github.com/junegunn/fzf)): `cat **<Tab>`.
+    - Ctrl-R searches every command you ever typed, in all terminals, with
+      [Atuin](atuin.md). Type a few letters, press Enter to run it, or Tab to edit it first.
 
 !!! warning "Ctrl-C does not copy"
     In the terminal, **Ctrl-C stops the running command**. To copy and paste, use
@@ -34,7 +43,6 @@ Tab to edit it first. See [Atuin](atuin.md).
 
 ```bash
 cat notes.txt        # print a file
-bat notes.txt        # the same, with colors and line numbers
 less big.log         # page through a file: Space, b, /search, q to quit
 code notes.txt       # edit a file in VS Code
 mkdir backups        # create a directory
@@ -46,8 +54,10 @@ rm old/a.txt         # delete. There is no recycle bin.
 `code .` opens the whole directory in VS Code. For a quick edit inside the terminal, see
 [micro](additional-tools.md#micro).
 
-`toClipboard` and `fromClipboard` connect the shell with the clipboard (on WSL, the Windows
-clipboard): `rg -l TODO | toClipboard`, then paste the list into a mail or chat.
+!!! shellenv "With shellenv"
+    - `bat notes.txt` prints a file with colors and line numbers.
+    - `toClipboard` and `fromClipboard` connect the shell with the clipboard (on WSL, the
+      Windows clipboard): `rg -l TODO | toClipboard`, then paste the list into a mail or chat.
 
 ## Permissions and sudo
 
@@ -68,8 +78,29 @@ sudo apt update && sudo apt upgrade   # update all system packages (Ubuntu, Debi
 sudo apt install copyq                # install a package
 ```
 
-You need `sudo` for system packages only. shellenv and the tools from [mise](mise.md) live in
-your home directory and need no `sudo`.
+You need `sudo` for system packages only. Tools in your home directory need no `sudo`.
+
+!!! shellenv "With shellenv"
+    shellenv and the tools from [mise](mise.md) live in your home directory. They need no
+    `sudo`.
+
+## PATH: where the shell finds commands
+
+When you type `kubectl`, bash looks for a file named `kubectl` in the directories listed in the
+variable `PATH`, from left to right. The first one wins.
+
+```bash
+echo "$PATH" | tr ':' '\n'   # one directory per line
+which kubectl                 # which kubectl runs?
+type -a python3               # all of them, first one wins
+```
+
+"Command not found" means: no directory in `PATH` has it. Installing a tool means: put it in a
+directory that is on `PATH`, or add its directory to `PATH`.
+
+!!! shellenv "With shellenv"
+    shellenv puts `~/.local/bin`, `~/bin` and mise's tools in front of `PATH`, in
+    `~/.bashrc`. [mise](mise.md) then adds the tools of the project you are in.
 
 ## Search
 
@@ -90,12 +121,17 @@ fd -e yml                  # all .yml files
 fd -HI env                 # include hidden and ignored files, like .env
 ```
 
+!!! shellenv "With shellenv"
+    shellenv installs `rg` and `fd`. `rg` also searches hidden files (but not `.git`), and
+    prints `file:line:column`, so you can [Ctrl-click](setup.md#use-vs-code) the result in
+    VS Code.
+
 ## Pipes
 
 The `|` sends the output of one command to the next one. That is how small tools do big jobs:
 
 ```bash
-ll | rg 2026                      # only the lines with "2026"
+ls -l | rg 2026                   # only the lines with "2026"
 rg -l TODO | wc -l                # how many files have a TODO?
 env | rg -i proxy                 # which proxy variables are set?
 ```
@@ -109,7 +145,8 @@ man tar         # the full manual. q quits.
 tar --help      # most commands print their options
 ```
 
-Short examples instead of the full manual: [tldr](additional-tools.md#tealdeer).
+Short examples instead of the full manual: [tldr](additional-tools.md#tealdeer), installed by
+shellenv.
 
 !!! tip "Ask AI"
     AI tools know the Linux basics very well. Ask them: "What does `tar -xzf` do?", "Why does
@@ -126,9 +163,10 @@ your SSH connection drops. `tmux` starts a session, Ctrl-B then D leaves it, `tm
 it back. Use it for long jobs on a server, and for an
 [AI agent that keeps working while you are away](ai.md#from-your-phone).
 
-shellenv turns on the mouse in tmux: click a pane, scroll with the wheel. To select text for
-copying, hold Shift while you drag.
+!!! shellenv "With shellenv"
+    shellenv installs tmux and turns on the mouse: click a pane, scroll with the wheel. To
+    select text for copying, hold Shift while you drag.
 
-More small helpers that shellenv installs: [Additional tools](additional-tools.md).
+    More small helpers that shellenv installs: [Additional tools](additional-tools.md).
 
 See the linked pages for more, or ask your favorite AI tool.

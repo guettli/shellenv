@@ -1,7 +1,12 @@
 # Atuin: your shell history
 
-Press **Ctrl-R** and type a few letters. [Atuin](https://atuin.sh/) searches every command you
-ever typed, in all terminals, and shows the matches as you type.
+Plain bash keeps your history too: Ctrl-R searches it backwards, one match at a time.
+[Atuin](https://atuin.sh/) replaces that with a full search: every command you ever typed, in
+all terminals, with the matches shown as you type.
+
+!!! shellenv "With shellenv"
+    shellenv installs Atuin and binds it to Ctrl-R. The keys and settings on this page are
+    shellenv's configuration, in `~/.config/atuin/config.toml`.
 
 | Key | What it does |
 | --- | --- |
@@ -28,7 +33,5 @@ closed before.
   are. Keep secrets out of commands: use [`.env`](secrets.md).
 - The history stays on your machine. Atuin can sync it between machines, encrypted, but only
   if you run `atuin login`. shellenv does not do that.
-
-The config is in `~/.config/atuin/config.toml`, which shellenv manages.
 
 See the [Atuin docs](https://docs.atuin.sh/) for more, or ask your favorite AI tool.

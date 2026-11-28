@@ -4,21 +4,12 @@
 hundreds more. You choose the version per project. No admin rights, no `sudo`, no conflicts
 between projects.
 
-shellenv installs mise for you, and uses it to install all its own tools.
+It changes your [`PATH`](linux-basics.md#path-where-the-shell-finds-commands): the list of
+directories where the shell looks for commands.
 
-## PATH: where the shell finds commands
-
-When you type `kubectl`, bash looks for a file named `kubectl` in the directories listed in the
-variable `PATH`, from left to right. The first one wins.
-
-```bash
-echo "$PATH" | tr ':' '\n'   # one directory per line
-which kubectl                 # which kubectl runs?
-type -a python3               # all of them, first one wins
-```
-
-"Command not found" means: no directory in `PATH` has it. Installing a tool means: put it in a
-directory that is on `PATH`, or add its directory to `PATH`.
+!!! shellenv "With shellenv"
+    shellenv installs mise, activates it in `~/.bashrc`, and uses it to install all its own
+    tools.
 
 ## Three levels
 
@@ -72,12 +63,18 @@ Python 3.12.3
 ```
 
 The project's [environment variables](#environment-variables-and-tasks) come and go the same
-way. You never activate anything by hand.
+way. You never activate anything by hand. This needs `mise activate` in your `~/.bashrc`, see
+the [mise docs](https://mise.jdx.dev/getting-started.html).
+
+!!! shellenv "With shellenv"
+    shellenv sets this up in `~/.bashrc` for you. It also puts mise's *shims* on `PATH`, see
+    the note below.
 
 !!! note "Scripts and agents"
     This happens in your interactive shell. A script or an AI agent that runs `bash -c ...`
-    gets the right tool versions through mise's *shims*, but the shell itself does not get the
-    `[env]` variables. Use `mise run` or `mise exec -- <command>` to be sure you get both.
+    gets the right tool versions only through mise's *shims* on `PATH`, and the shell itself
+    does not get the `[env]` variables. Use `mise run` or `mise exec -- <command>` to be sure
+    you get both.
 
 ## Tools for you
 
@@ -89,8 +86,9 @@ mise use -g node@22
 
 The `-g` writes to `~/.config/mise/config.toml`. That file is yours.
 
-shellenv's own tools are in `~/.config/mise/conf.d/shellenv.toml`. Their versions are pinned,
-and `shellenv update` brings new ones. Do not edit that file.
+!!! shellenv "With shellenv"
+    shellenv's own tools are in `~/.config/mise/conf.d/shellenv.toml`. Their versions are
+    pinned, and `shellenv update` brings new ones. Do not edit that file.
 
 ## Environment variables and tasks
 

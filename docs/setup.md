@@ -11,8 +11,7 @@ and most AI tools work in it. Good extensions to start:
 The best part is the built-in terminal (menu **Terminal**, **New Terminal**): your shell, right
 next to your files. On Windows, it is a Linux shell once VS Code is
 [connected to WSL](#windows-wsl). When a command prints a file name with a line number,
-Ctrl-click it (Cmd-click on macOS),
-and VS Code opens the file at that line:
+Ctrl-click it (Cmd-click on macOS), and VS Code opens the file at that line:
 
 ```text
 $ rg ntp_server        # output as configured by shellenv

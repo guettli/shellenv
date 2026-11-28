@@ -79,5 +79,5 @@ else
 fi
 
 if [ "$bin_on_path" = no ]; then
-    say "Note: open a new terminal: $bin_dir is on PATH there (set by the new ~/.bashrc)."
+    say "Note: open a new terminal: $bin_dir is on PATH there (set by shellenv's bashrc)."
 fi

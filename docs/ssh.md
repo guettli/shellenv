@@ -38,7 +38,7 @@ Host *
 
 Then the ssh agent keeps the unlocked key after the first use. Linux desktops start an agent
 for you. On WSL and on servers there is often none, and ssh keeps asking. Then add this to
-`~/.bashrc.local`: it starts one agent and every terminal uses it.
+`~/.bashrc`: it starts one agent and every terminal uses it.
 
 ```bash
 # One ssh agent for all terminals

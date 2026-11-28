@@ -1,12 +1,6 @@
-# Your own settings belong in ~/.bashrc.local. shellenv never touches that
-# file. Lines which installers (conda, sdkman, ...) append to this file are
-# moved to ~/.bashrc.local by the next `shellenv apply`.
-
-# System wide settings (Fedora, RHEL. Debian and Ubuntu read
-# /etc/bash.bashrc without help.)
-if [ -f /etc/bashrc ]; then
-    source /etc/bashrc
-fi
+# shellenv's bash settings. ~/.bashrc loads this file (see the block marked
+# "shellenv" there). Your own settings belong in ~/.bashrc, which is yours:
+# installers like conda or sdkman may append to it, too.
 
 pathadd() {
     # Prepend a directory to PATH, unless it is there already.
@@ -21,8 +15,8 @@ pathadd "$HOME/.local/bin"
 export PATH
 
 # A beginner friendly editor (Ctrl-S saves, Ctrl-Q quits). In the VS Code
-# terminal, git opens VS Code. Set EDITOR in ~/.bashrc.local to use
-# something else.
+# terminal, git opens VS Code. To use something else, set EDITOR in
+# ~/.bashrc, below the shellenv block.
 if [ "$TERM_PROGRAM" = "vscode" ]; then
     export EDITOR="code --wait"
 elif command -v micro >/dev/null; then
@@ -146,7 +140,7 @@ if [[ $- == *i* ]]; then
     bind 'set visible-stats on'          # Append file type indicators
 fi
 
-# Your own settings (not managed by shellenv).
+# ~/.bashrc.local: where older shellenv versions kept your own settings.
 if [ -f "$HOME/.bashrc.local" ]; then
     source "$HOME/.bashrc.local"
 fi

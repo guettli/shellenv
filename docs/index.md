@@ -9,7 +9,7 @@ This setup helps you with:
   request changes it, [CI](gitops.md#ci) checks it
 - **Linux scripting:** [Bash scripts](bash-vs-ansible.md) that stop at the first error, and
   Ansible for many servers
-- **Software development:** [git](git.md), [pinned tools](mise.md), [checks](checks.md) on
+- **Software development:** [git](git.md), [pinned tools](mise.md), [checks](prek.md) on
   every commit
 - **Vibe coding:** [AI agents](ai.md) work in the same shell, with the same tools and checks
 
@@ -23,8 +23,8 @@ page by page, briefly. Each page links to the upstream docs for the details.
   [Starship](https://starship.rs/), see [The prompt](prompt.md)
 - **modern tools:** `rg` and `fd` to search, `bat` to show files
 - **[mise](mise.md)** installs the tools, in exactly the version a project needs
-- **git, ready to use:** [prek](checks.md) hooks on every commit, and
-  [betterleaks](checks.md#betterleaks) stops secrets before they reach git
+- **git, ready to use:** [prek](prek.md) hooks on every commit, and
+  [betterleaks](prek.md#betterleaks) stops secrets before they reach git
 
 !!! tip "The one rule"
     Looking at a server via ssh is OK. Changing things by hand is not.

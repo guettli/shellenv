@@ -11,9 +11,9 @@ import (
 
 func bashrcConfig(home string) Config {
 	return Config{
-		Source:      "templates/bash/.bashrc",
-		Destination: filepath.Join(home, ".bashrc"),
-		LocalFile:   filepath.Join(home, ".bashrc.local"),
+		Source:      shellenvBashrcSource,
+		Destination: shellenvBashrcPath(home),
+		EditHint:    "~/.bashrc",
 	}
 }
 
@@ -27,32 +27,7 @@ func mustWrite(t *testing.T, path, body string) {
 	}
 }
 
-// An installer (conda, nvm) appends to ~/.bashrc: apply moves those lines to
-// ~/.bashrc.local instead of failing.
-func TestApplyMovesAppendedLinesToLocalFile(t *testing.T) {
-	home := t.TempDir()
-	cacheDir := cacheDirFor(home)
-	c := bashrcConfig(home)
-	if err := processConfig(c, TemplateData{}, cacheDir, "apply", false); err != nil {
-		t.Fatal(err)
-	}
-	managed := readFile(t, c.Destination)
-	appended := "\n# >>> conda init >>>\nexport PATH=/opt/conda/bin:$PATH\n"
-	mustWrite(t, c.Destination, managed+appended)
-
-	if err := processConfig(c, TemplateData{}, cacheDir, "apply", false); err != nil {
-		t.Fatalf("appended lines must not be an error: %v", err)
-	}
-	if got := readFile(t, c.Destination); got != managed {
-		t.Error("~/.bashrc was not restored to the managed version")
-	}
-	local := readFile(t, c.LocalFile)
-	if !strings.Contains(local, "export PATH=/opt/conda/bin:$PATH") || !strings.Contains(local, "Moved here from") {
-		t.Errorf("~/.bashrc.local = %q", local)
-	}
-}
-
-// Edits in the middle are still an error which names the local file; with
+// Edits are an error which names ~/.bashrc as the place for them; with
 // --force the edited version is backed up, not lost.
 func TestApplyEditedFileForceBacksUp(t *testing.T) {
 	home := t.TempDir()
@@ -65,8 +40,8 @@ func TestApplyEditedFileForceBacksUp(t *testing.T) {
 	mustWrite(t, c.Destination, edited)
 
 	err := processConfig(c, TemplateData{}, cacheDir, "apply", false)
-	if err == nil || !strings.Contains(err.Error(), ".bashrc.local") {
-		t.Fatalf("want error naming ~/.bashrc.local, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "~/.bashrc") {
+		t.Fatalf("want error naming ~/.bashrc, got %v", err)
 	}
 	if err := processConfig(c, TemplateData{}, cacheDir, "apply", true); err != nil {
 		t.Fatal(err)
@@ -123,6 +98,9 @@ func TestSymlinkIsNotWrittenThrough(t *testing.T) {
 	c := bashrcConfig(home)
 	target := filepath.Join(home, "stow", "bashrc")
 	mustWrite(t, target, "mine\n")
+	if err := os.MkdirAll(filepath.Dir(c.Destination), 0755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Symlink(target, c.Destination); err != nil {
 		t.Fatal(err)
 	}
@@ -258,63 +236,6 @@ func TestPreCommitBetterleaksBlocks(t *testing.T) {
 	}
 }
 
-// If apply failed after moving the appended lines but before rewriting the
-// managed file, the next apply must succeed and not duplicate them.
-func TestAppendedLinesInterruptedApply(t *testing.T) {
-	home := t.TempDir()
-	cacheDir := cacheDirFor(home)
-	c := bashrcConfig(home)
-	if err := processConfig(c, TemplateData{}, cacheDir, "apply", false); err != nil {
-		t.Fatal(err)
-	}
-	managed := readFile(t, c.Destination)
-	mustWrite(t, c.Destination, managed+"export A=1\n")
-	// Simulate the interruption: lines already in the local file.
-	if err := appendToLocalFile(c.LocalFile, c.Destination, []byte("export A=1\n")); err != nil {
-		t.Fatal(err)
-	}
-	if err := processConfig(c, TemplateData{}, cacheDir, "apply", false); err != nil {
-		t.Fatal(err)
-	}
-	if n := strings.Count(readFile(t, c.LocalFile), "export A=1"); n != 1 {
-		t.Errorf("appended line is %d times in the local file", n)
-	}
-	if readFile(t, c.Destination) != managed {
-		t.Error("managed file not restored")
-	}
-}
-
-// A failing move to the local file leaves the destination untouched, so a
-// later apply (after the problem is fixed) succeeds.
-func TestAppendedLinesLocalFileError(t *testing.T) {
-	home := t.TempDir()
-	cacheDir := cacheDirFor(home)
-	c := bashrcConfig(home)
-	if err := processConfig(c, TemplateData{}, cacheDir, "apply", false); err != nil {
-		t.Fatal(err)
-	}
-	managed := readFile(t, c.Destination)
-	mustWrite(t, c.Destination, managed+"export A=1\n")
-	if err := os.Mkdir(c.LocalFile, 0755); err != nil {
-		t.Fatal(err)
-	}
-	if err := processConfig(c, TemplateData{}, cacheDir, "apply", false); err == nil {
-		t.Fatal("want error, local file is a directory")
-	}
-	if readFile(t, c.Destination) != managed+"export A=1\n" {
-		t.Error("destination changed although the move failed")
-	}
-	if err := os.Remove(c.LocalFile); err != nil {
-		t.Fatal(err)
-	}
-	if err := processConfig(c, TemplateData{}, cacheDir, "apply", false); err != nil {
-		t.Fatalf("apply after fixing the problem: %v", err)
-	}
-	if !strings.Contains(readFile(t, c.LocalFile), "export A=1") {
-		t.Error("line not moved")
-	}
-}
-
 // Renovate bumps exact versions in templates/mise/shellenv.toml; "latest"
 // would never be updated and differs between machines.
 func TestBaseToolsArePinned(t *testing.T) {
@@ -375,7 +296,7 @@ func TestWriteGenerated(t *testing.T) {
 // The alias `k` is completed by __start_kubectl, so .bashrc must source the
 // kubectl completion script before registering it (#13).
 func TestBashrcLoadsKubectlCompletionBeforeK(t *testing.T) {
-	body, err := templatesFS.ReadFile("templates/bash/.bashrc")
+	body, err := templatesFS.ReadFile(shellenvBashrcSource)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -572,5 +493,110 @@ func TestRemoveRetired(t *testing.T) {
 		if _, err := os.Stat(cacheFileFor(c, cacheDir)); !os.IsNotExist(err) {
 			t.Error("cache entry of the retired file was not removed")
 		}
+	}
+}
+
+func withSkel(t *testing.T, body string) {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "skel-bashrc")
+	mustWrite(t, p, body)
+	old := skelBashrc
+	skelBashrc = p
+	t.Cleanup(func() { skelBashrc = old })
+}
+
+// apply adds the block once to the user's ~/.bashrc and keeps everything else,
+// also lines an installer appended. uninstall removes only the block.
+func TestBashrcBlock(t *testing.T) {
+	home := t.TempDir()
+	cacheDir := cacheDirFor(home)
+	rc := filepath.Join(home, ".bashrc")
+	mine := "alias old=yes\n"
+	mustWrite(t, rc, mine)
+	for i := 0; i < 2; i++ {
+		if err := ensureBashrc(home, cacheDir, "apply"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := readFile(t, rc)
+	if !strings.HasPrefix(got, mine) || strings.Count(got, bashrcBlockStart) != 1 {
+		t.Fatalf("~/.bashrc = %q", got)
+	}
+	mustWrite(t, rc, got+"export FROM_INSTALLER=1\n")
+	if err := ensureBashrc(home, cacheDir, "apply"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(readFile(t, rc), "FROM_INSTALLER") {
+		t.Error("appended line was removed")
+	}
+	if err := removeBashrcBlock(home, cacheDir); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, rc); got != mine+"export FROM_INSTALLER=1\n" {
+		t.Errorf("after uninstall ~/.bashrc = %q", got)
+	}
+}
+
+// Without ~/.bashrc, apply starts from the distribution's default.
+func TestBashrcFromSkel(t *testing.T) {
+	withSkel(t, "# skel\n")
+	home := t.TempDir()
+	if err := ensureBashrc(home, cacheDirFor(home), "apply"); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, filepath.Join(home, ".bashrc")); !strings.HasPrefix(got, "# skel\n\n"+bashrcBlockStart) {
+		t.Errorf("~/.bashrc = %q", got)
+	}
+}
+
+// A ~/.bashrc written by an older shellenv: the user's original comes back
+// from the backup (or the default, if there was none), plus the block. An
+// edited old file is saved first.
+func TestBashrcMigratesLegacy(t *testing.T) {
+	for _, tc := range []struct {
+		name             string
+		original         string // "" = no backup
+		edited, wantSkel bool
+	}{
+		{"backup", "alias orig=1\n", false, false},
+		{"no backup", "", false, true},
+		{"edited", "alias orig=1\n", true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			withSkel(t, "# skel\n")
+			home := t.TempDir()
+			cacheDir := cacheDirFor(home)
+			rc := filepath.Join(home, ".bashrc")
+			old := managedHeader + "# old managed body\n"
+			mustWrite(t, cacheFileFor(Config{Source: legacyBashrcSource}, cacheDir), old)
+			if tc.original != "" {
+				mustWrite(t, backupPath(cacheDir, rc), tc.original)
+			}
+			current := old
+			if tc.edited {
+				current += "export MINE=1\n"
+			}
+			mustWrite(t, rc, current)
+			if err := ensureBashrc(home, cacheDir, "apply"); err != nil {
+				t.Fatal(err)
+			}
+			got := readFile(t, rc)
+			want := tc.original
+			if tc.wantSkel {
+				want = "# skel\n"
+			}
+			if !strings.HasPrefix(got, want) || !hasBashrcBlock([]byte(got)) || isLegacyBashrc([]byte(got)) {
+				t.Errorf("~/.bashrc = %q", got)
+			}
+			if _, err := os.Stat(cacheFileFor(Config{Source: legacyBashrcSource}, cacheDir)); !os.IsNotExist(err) {
+				t.Error("legacy cache entry not removed")
+			}
+			if tc.edited {
+				matches, _ := filepath.Glob(backupPath(cacheDir, rc) + ".*")
+				if len(matches) != 1 || !strings.Contains(readFile(t, matches[0]), "MINE") {
+					t.Errorf("edited old ~/.bashrc not saved: %v", matches)
+				}
+			}
+		})
 	}
 }

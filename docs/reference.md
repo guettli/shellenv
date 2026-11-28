@@ -15,23 +15,23 @@
 ## Your own settings
 
 Files that shellenv manages start with `# DO NOT EDIT`. If you edit one, the next `apply`
-stops and shows you the diff. Put your own settings here instead. shellenv never touches
-these files:
+stops and shows you the diff. Put your own settings here instead:
 
 | File | For |
 | --- | --- |
-| `~/.bashrc.local` | Your aliases, exports, functions |
+| `~/.bashrc` | Your aliases, exports, functions. shellenv only adds one block that loads `~/.config/shellenv/bashrc` |
 | `~/.gitconfig` | Your git settings. They win over the managed ones |
 | `~/.config/mise/config.toml` | Your own tools (`mise use -g <tool>`) |
 
 Need more on your `PATH`, for example `~/go/bin` for `go install`? Add
-`export PATH="$HOME/go/bin:$PATH"` to `~/.bashrc.local`.
+`export PATH="$HOME/go/bin:$PATH"` to `~/.bashrc`.
 
-Installers like conda or sdkman append lines to `~/.bashrc`. The next `apply` moves those lines
-to `~/.bashrc.local`, so they keep working.
+Put your lines **below** the shellenv block, so they win over shellenv's settings. Installers
+like conda or sdkman append lines to `~/.bashrc`, too. That is fine: shellenv leaves them
+alone.
 
-Files that were there before shellenv, like your old `~/.bashrc`, are moved to
-`~/.local/state/shellenv/backup/`. `shellenv uninstall` restores them.
+Other files that were there before shellenv are moved to `~/.local/state/shellenv/backup/`.
+`shellenv uninstall` restores them, and removes the block from `~/.bashrc`.
 
 ## Tools
 
@@ -63,7 +63,7 @@ shellenv manages `~/.config/git/config`: the global hooks and a few defaults. `~
 yours, and its settings win.
 
 The global hooks are in `~/.config/git/hooks`. On every commit they run
-[betterleaks](checks.md#betterleaks), then [prek](checks.md) if the repository has a
+[betterleaks](prek.md#betterleaks), then [prek](prek.md) if the repository has a
 `prek.toml` or `.pre-commit-config.yaml`. Without such a config, the repository's own
 `.git/hooks/pre-commit` runs instead, if there is one.
 

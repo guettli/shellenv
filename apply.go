@@ -130,6 +130,11 @@ func runApplyOrDiff(command string, args []string) int {
 		}
 	}
 
+	if err := ensureBashrc(homeDir, cacheDir, command); err != nil {
+		fmt.Printf("❌ ~/.bashrc: %v\n", err)
+		hasErrors = true
+	}
+
 	if err := removeRetired(homeDir, cacheDir, command); err != nil {
 		fmt.Printf("❌ %v\n", err)
 		hasErrors = true
@@ -199,9 +204,9 @@ func managedConfigs(homeDir string) []Config {
 			Destination: filepath.Join(homeDir, ".config", "mise", "conf.d", "shellenv.toml"),
 		},
 		{
-			Source:      "templates/bash/.bashrc",
-			Destination: filepath.Join(homeDir, ".bashrc"),
-			LocalFile:   filepath.Join(homeDir, ".bashrc.local"),
+			Source:      shellenvBashrcSource,
+			Destination: shellenvBashrcPath(homeDir),
+			EditHint:    "~/.bashrc (it is yours; shellenv only adds one block)",
 		},
 		{
 			Source:      "templates/starship/starship.toml",

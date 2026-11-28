@@ -87,6 +87,9 @@ func checkShell(d *doctor) {
 	// Login shells (ssh, macOS Terminal) read ~/.bash_profile instead of
 	// ~/.bashrc. It must load ~/.bashrc, or the setup is missing there.
 	home, _ := os.UserHomeDir()
+	if b, err := os.ReadFile(filepath.Join(home, ".bashrc")); err != nil || !hasBashrcBlock(b) && !isLegacyBashrc(b) {
+		d.warn("shellenv apply", "~/.bashrc does not load shellenv's settings")
+	}
 	for _, name := range []string{".bash_profile", ".bash_login", ".profile"} {
 		b, err := os.ReadFile(filepath.Join(home, name))
 		if err != nil {
@@ -175,7 +178,7 @@ func checkManagedFiles(d *doctor, homeDir string) {
 		d.warn("shellenv apply", "out of date: %s", strings.Join(outdated, ", "))
 	}
 	if len(edited) > 0 {
-		d.warn("shellenv diff   (shows the changes)\nMove your own settings to ~/.bashrc.local",
+		d.warn("shellenv diff   (shows the changes)\nMove your own settings to ~/.bashrc",
 			"edited by hand (apply will stop): %s", strings.Join(edited, ", "))
 	}
 	if len(missing)+len(outdated)+len(edited) == 0 {

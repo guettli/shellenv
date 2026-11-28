@@ -1,9 +1,7 @@
-# Checks
+# prek
 
 Everyone makes mistakes: a typo in a YAML file, a password in a commit, a broken script. Checks
 find them for you, automatically, before your colleagues do.
-
-## prek: checks on every commit
 
 [prek](https://prek.j178.dev/) runs checks ("hooks") when you `git commit`. If a check fails,
 the commit stops and you see why. Some hooks fix the problem for you: then run `git add` and

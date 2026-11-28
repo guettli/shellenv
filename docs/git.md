@@ -22,7 +22,7 @@ git push                                       # send the branch to GitHub
 ```
 
 On GitHub, open a **pull request** for your branch (in the terminal: `gh pr create`). A
-colleague reviews it, [CI](checks.md#ci) runs the checks, then you merge it into `main`. Before
+colleague reviews it, [CI](gitops.md#ci) runs the checks, then you merge it into `main`. Before
 you start the next change, get the newest `main`:
 
 ```bash
@@ -44,7 +44,7 @@ git config --global user.email anna@example.com
     - `shellenv apply` asks for your name and email if git does not know them yet.
     - Every commit shows `Committing as: <email>` (in the editor, or in the terminal with
       `-m`), so you see which email it uses.
-    - A global git hook checks every commit, see [Checks and CI](checks.md).
+    - A global git hook checks every commit, see [Checks](checks.md).
 
 ## Git forges { #forges }
 

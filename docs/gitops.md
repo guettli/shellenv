@@ -1,14 +1,87 @@
-# GitOps: git decides what runs
+# CI/CD and GitOps
 
-GitOps means: the desired state of your systems is in a git repository. A change is a pull
-request. After review and a green CI, the merge rolls it out, automatically. Nobody changes
-production by hand, so git always tells the truth: what is merged is what runs, and the history
-shows who changed what and why. No more changes via ssh, see
-[look, don't touch](ssh.md#look-dont-touch).
+**CI** (continuous integration) checks every change. **CD** (continuous deployment) rolls it
+out. **GitOps** means: git decides what runs. Together, a merged pull request is the only way a
+change reaches production.
 
-For servers, this can be CI that runs `ansible-playbook` after the merge. For Kubernetes, tools
-like [Argo CD](https://argo-cd.readthedocs.io/) and [Flux](https://fluxcd.io/) watch the
-repository and apply every change.
+## CI: the same checks on GitHub { #ci }
+
+CI runs the checks again on a server, for every push and every pull
+request. It catches what the local hooks missed: a commit with `--no-verify`, an edit in the
+GitHub web UI, a colleague without shellenv.
+
+On GitHub, this is [GitHub Actions](https://docs.github.com/en/actions). A workflow is a YAML
+file in `.github/workflows/`:
+
+```yaml
+# .github/workflows/checks.yml
+name: checks
+on: [push, pull_request]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5   # installs the tools from the project's mise.toml
+      - run: ./scripts/check.sh
+```
+
+```bash
+#!/usr/bin/env bash
+# scripts/check.sh: all checks. Runs in CI and on your machine.
+# Bash Strict Mode: https://github.com/guettli/bash-strict-mode
+trap 'echo -e "\n🤷 🚨 🔥 Warning: A command has failed. Exiting the script. Line was ($0:$LINENO): $(sed -n "${LINENO}p" "$0" 2>/dev/null || true) 🔥 🚨 🤷 "; exit 3' ERR
+set -Eeuo pipefail
+
+prek run --all-files
+betterleaks dir . --redact --no-banner   # secrets in any file
+```
+
+Make it executable once, git keeps that: `chmod +x scripts/check.sh`.
+
+!!! tip "Avoid vendor lock-in"
+    Keep the workflow short. It only installs the tools and calls your own scripts. The real
+    work is in the scripts, in the repository:
+
+    - You run and test them on your machine: `./scripts/check.sh`. No push-and-wait.
+    - Moving to GitLab CI, Forgejo Actions or anything else means changing a few lines.
+
+CI has no shellenv, so the project's `mise.toml` must list the tools. Run this once in the
+project and commit `mise.toml`:
+
+```bash
+mise use prek betterleaks
+```
+
+The pull request shows the result: a green check mark, or a red cross. **Red means: do not
+merge.** Click on it to see the log. Add more to the script over time: tests, and
+`ansible-playbook --check` against a test system.
+
+See the [GitHub Actions docs](https://docs.github.com/en/actions) for more, or ask your
+favorite AI tool.
+
+## CD: from git to production { #cd }
+
+CD rolls out what is merged, automatically:
+
+- **Servers:** CI runs `ansible-playbook` after the merge. Then CI has SSH access to your
+  servers: protect it like production.
+- **Kubernetes:** [Flux](https://fluxcd.io/) or [Argo CD](https://argo-cd.readthedocs.io/) run
+  in the cluster, watch the repository and apply every change. They *pull* from git.
+
+## GitOps: git decides what runs { #gitops }
+
+The desired state of your systems is in a git repository. Nobody changes production by hand,
+so git always tells the truth: what is merged is what runs, and the history shows who changed
+what and why. No more changes via ssh, see [look, don't touch](ssh.md#look-dont-touch).
+
+With Flux or Argo CD, CI only builds and checks. It does not run `kubectl apply`, and it has no
+credentials for the cluster. It may render YAML and commit it to the pull request branch, see
+[rendered manifests](serious-infra.md#the-rules). Protect `main`, so every change gets a review.
+Then a leaked CI token cannot change production.
+
+See the [Flux docs](https://fluxcd.io/flux/) and the
+[Argo CD docs](https://argo-cd.readthedocs.io/) for more, or ask your favorite AI tool.
 
 ## Kubernetes, even on a single machine { #kubernetes }
 
@@ -62,7 +135,7 @@ See the [k3s docs](https://docs.k3s.io/), the [RKE2 docs](https://docs.rke2.io/)
 
 ## Secrets in git: sops and age { #sops }
 
-GitOps needs secrets, too: the database password for the playbook, the token for the cluster.
+GitOps needs secrets, too: the database password for the playbook, the API key for an app.
 They cannot stay only in your [`.env`](secrets.md), because CI and Flux need them. So you
 commit them, but encrypted:
 

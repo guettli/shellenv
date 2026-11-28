@@ -49,7 +49,7 @@ them.
 
 Every rule removes a kind of work that does not scale: a server that is special, a change
 nobody can repeat, an update that waits for a maintenance window. What is left is git, pull
-requests and [CI](checks.md#ci). Broken things are replaced, not repaired.
+requests and [CI](gitops.md#ci). Broken things are replaced, not repaired.
 
 See the [Cluster API book](https://cluster-api.sigs.k8s.io/) for more, or ask your favorite AI
 tool.

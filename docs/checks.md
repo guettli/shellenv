@@ -128,5 +128,58 @@ For servers, this can be CI that runs `ansible-playbook` after the merge. For Ku
 like [Argo CD](https://argo-cd.readthedocs.io/) and [Flux](https://fluxcd.io/) watch the
 repository and apply every change.
 
+### Secrets in git: sops and age { #sops }
+
+GitOps needs secrets, too: the database password for the playbook, the token for the cluster.
+They cannot stay only in your [`.env`](secrets.md), because CI and Flux need them. So you
+commit them, but encrypted:
+
+- [sops](https://getsops.io/) encrypts the values in YAML, JSON or `.env` files. The keys stay
+  readable, so a diff still shows *which* secret changed.
+- [age](https://age-encryption.org/) is the key: a short, modern alternative to GPG.
+
+```bash
+mise use sops age        # install both for this project
+age-keygen               # prints a new key pair
+```
+
+The output has two parts. The **public key** (`age1...`) may be in git: everyone can encrypt
+with it. The **private key** (`AGE-SECRET-KEY-1...`) decrypts. Never commit it.
+
+1. Put the private key into the project's `.env`. sops reads it from there, because
+   [mise loads `.env`](secrets.md):
+
+    ```bash
+    SOPS_AGE_KEY=AGE-SECRET-KEY-1...
+    ```
+
+    `.env` **must** be in `.gitignore`. Check it with `git status --ignored`. Keep a copy of the
+    private key in your password manager: if you lose it, the secrets are lost too.
+
+2. Commit a `.sops.yaml` with the public key. It tells sops which files to encrypt for whom:
+
+    ```yaml
+    creation_rules:
+      - path_regex: secrets/.*\.yaml$
+        age: age1...
+    ```
+
+3. Create or change a secret file. sops opens it decrypted in your editor and saves it
+   encrypted:
+
+    ```bash
+    sops edit secrets/prod.yaml
+    sops decrypt secrets/prod.yaml   # show it decrypted
+    ```
+
+4. Commit `secrets/prod.yaml`. It is encrypted, so this is fine.
+
+CI gets the private key as a CI secret (on GitHub: Settings, Secrets and variables, Actions),
+as `SOPS_AGE_KEY`. Flux can [decrypt sops files](https://fluxcd.io/flux/guides/mozilla-sops/)
+itself, and Ansible reads them with the
+[community.sops](https://docs.ansible.com/ansible/latest/collections/community/sops/) collection.
+
+See the [sops docs](https://getsops.io/docs/) for more, or ask your favorite AI tool.
+
 See the [GitHub Actions docs](https://docs.github.com/en/actions) for more, or ask your
 favorite AI tool.

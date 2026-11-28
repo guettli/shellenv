@@ -59,7 +59,26 @@ umbrella term is **git forge** (or git hosting platform). There are many:
 They all speak git. Clone, branch, commit and push work the same everywhere. Only the web
 interface and the CI configuration differ.
 
-With shellenv, the [prompt](prompt.md) shows the state of your repository: branch, changes,
-ahead or behind.
+## The git part of the prompt { #prompt }
+
+In a git repository, the [prompt](prompt.md) shows the state of your files in brackets:
+`[m untracked]`. What the signs mean:
+
+| Sign | Meaning |
+| --- | --- |
+| `m` | Files are modified, but not added yet |
+| `+` | Changes are added (staged) for the next commit |
+| `✘` | Files are deleted |
+| `untracked` | New files that git does not know yet |
+| `ahead` | You have commits that are not pushed |
+| `behind` | GitHub has commits that you have not pulled |
+| `diverged` | Both: pull first, then push |
+| `conflicted` | A merge conflict. Fix the files, then `git add` them |
+| `stashes` | You have stashed changes (`git stash list`) |
+
+Signs combine: `[m+ untracked]` means modified, staged and new files.
+
+!!! shellenv "With shellenv"
+    This is how shellenv's Starship prompt shows it. A plain bash prompt shows no git state.
 
 See the [Pro Git book](https://git-scm.com/book/en/v2) for more, or ask your favorite AI tool.

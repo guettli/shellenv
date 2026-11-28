@@ -155,17 +155,6 @@ Short examples instead of the full manual: [tldr](additional-tools.md#tealdeer).
     *I have used Linux since 1996, and I still ask AI almost every day to help me build custom
     scripts. — Thomas, author of shellenv*
 
-## tmux
-
-[tmux](https://github.com/tmux/tmux/wiki) keeps programs running when you close the terminal or
-your SSH connection drops. `tmux` starts a session, Ctrl-B then D leaves it, `tmux attach` brings
-it back. Use it for long jobs on a server, and for an
-[AI agent that keeps working while you are away](ai.md#from-your-phone).
-
-!!! shellenv "With shellenv"
-    shellenv installs tmux and turns on the mouse: click a pane, scroll with the wheel. To
-    select text for copying, hold Shift while you drag.
-
 More small helpers: [Additional tools](additional-tools.md).
 
 See the linked pages for more, or ask your favorite AI tool.

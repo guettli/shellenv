@@ -25,23 +25,13 @@ You get [Starship](https://starship.rs/) (prompt), [Atuin](https://atuin.sh/) (C
 
 It changes only your user account. It needs no root, and `shellenv uninstall` undoes it.
 
-## Developing
+## Docs
 
-A small Go program embeds the files in [`templates/`](templates) with `go:embed`.
+The guide is at **<https://guettli.github.io/shellenv/>**. Start with
+[Setup](https://guettli.github.io/shellenv/setup/), then read the pages in order. Each one is
+short.
 
-```bash
-git clone git@github.com:guettli/shellenv.git
-cd shellenv
-go test ./...
-go run . diff
-go run . apply
-```
+## Contributing
 
-- `test/e2e.sh` installs everything into a fresh machine. CI runs it in Ubuntu and Fedora
-  containers and on macOS.
-- The docs are in [`docs/`](docs) ([MkDocs Material](https://squidfunk.github.io/mkdocs-material/)).
-  Preview them with `uvx --from mkdocs-material mkdocs serve`.
-- Every push to main that changes the program is released: it gets the next patch version and
-  [GoReleaser](https://goreleaser.com/) builds the binaries. Push a `v*` tag yourself for a
-  minor or major version.
-- [Renovate](renovate.json5) bumps the pinned tool versions weekly, 14 days after a release.
+Want to improve shellenv itself? See [DEVELOPING.md](DEVELOPING.md). You don't need it to use
+shellenv.

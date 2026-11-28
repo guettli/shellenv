@@ -3,8 +3,18 @@
 # strips "#" lines only when it opens an editor ($2 empty or "template"), so
 # for -m/-F, merge, squash and amend print it to the terminal instead.
 email=$(git config user.email)
+# Use git's comment character, so git strips the line again. The last one
+# set wins, like in git. With "auto" git picks it itself: print to the terminal.
+c=$(git config --get-regexp '^core\.comment(char|string)$' | tail -n 1 | cut -d' ' -f2-)
+[ -n "$c" ] || c="#"
 case "${2:-}" in
-"" | template) echo "# Committing as: $email" >> "$1" ;;
+"" | template)
+    if [ "$c" = auto ]; then
+        echo "Committing as: $email" >&2
+    else
+        echo "$c Committing as: $email" >> "$1"
+    fi
+    ;;
 *) echo "Committing as: $email" >&2 ;;
 esac
 

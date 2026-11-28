@@ -43,7 +43,7 @@ jobs:
           if command -v apt-get >/dev/null; then
             apt-get update && apt-get install -y curl git tar gzip ca-certificates
           else
-            dnf install -y curl git tar gzip findutils
+            dnf install -y curl git tar gzip findutils diffutils
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0

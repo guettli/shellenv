@@ -30,6 +30,10 @@ shellenv apply </dev/null >"$HOME/apply2.log" 2>&1 || { cat "$HOME/apply2.log"; 
 cat "$HOME/apply2.log"
 if grep -q '✅ Applied\|✅ Added\|is yours' "$HOME/apply2.log"; then exit 1; fi
 
+# diff shows nothing to change after apply.
+shellenv diff >"$HOME/diff.log" 2>&1 || { cat "$HOME/diff.log"; exit 1; }
+if grep -q '^--- \|^[+~] \|would ' "$HOME/diff.log"; then cat "$HOME/diff.log"; exit 1; fi
+
 # An installer appends to ~/.bashrc: apply leaves it alone.
 echo 'export FROM_INSTALLER=1' >>"$rc"
 shellenv apply </dev/null

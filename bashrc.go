@@ -146,7 +146,11 @@ func migrateLegacyBashrc(rc string, current []byte, cacheDir, command string) er
 		base = original
 	}
 	if len(bytes.TrimSpace(tail)) > 0 {
-		base = append(append([]byte{}, base...), tail...)
+		base = append([]byte{}, base...)
+		if len(base) > 0 && base[len(base)-1] != '\n' {
+			base = append(base, '\n')
+		}
+		base = append(base, tail...)
 	}
 	if err := writeFileAtomic(rc, withBlock(base), 0644); err != nil {
 		return err

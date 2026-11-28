@@ -348,6 +348,13 @@ func processConfig(config Config, data any, cacheDir string, command string, for
 	if destBytes, err := os.ReadFile(config.Destination); err == nil && bytes.Equal(destBytes, renderedContent) {
 		fmt.Printf("   unchanged %s\n", config.Destination)
 		os.Remove(newFile)
+		// Repair the mode, for example a hook that lost its execute bit.
+		if info, err := os.Lstat(config.Destination); err == nil && config.Mode != 0 && info.Mode().IsRegular() && info.Mode().Perm() != mode.Perm() {
+			if err := os.Chmod(config.Destination, mode.Perm()); err != nil {
+				return fmt.Errorf("failed to set mode of %s: %w", config.Destination, err)
+			}
+			fmt.Printf("   fixed mode of %s\n", config.Destination)
+		}
 		// The destination already matches; make sure the cache baseline agrees too,
 		// so a stale cache doesn't cause a false "local modification" next time.
 		if err := os.WriteFile(cacheFile, renderedContent, 0644); err != nil {
@@ -472,6 +479,13 @@ func runDiffCommand(destPath string, compareContent []byte, labelA string, label
 		return nil
 	}
 
+	if current, err := os.ReadFile(destPath); err == nil && bytes.Equal(current, compareContent) {
+		fmt.Printf("   %s is up to date.\n", destPath)
+		return nil
+	}
+	if _, err := exec.LookPath("diff"); err != nil {
+		return fmt.Errorf("the diff command is missing. Install it: %s", installHint("diffutils"))
+	}
 	cmd := exec.Command("diff", "-u", "--label", labelA, "--label", labelB, destPath, tmpFile.Name())
 
 	var out bytes.Buffer

@@ -4,9 +4,8 @@
 
 Use [VS Code](https://code.visualstudio.com/). It is free, it runs on Linux, macOS and Windows,
 and most AI tools work in it. Good extensions to start:
-[Ansible](https://marketplace.visualstudio.com/items?itemName=redhat.ansible) (includes YAML),
-[ShellCheck](https://marketplace.visualstudio.com/items?itemName=timonwong.shellcheck) and
-[GitHub Pull Requests](https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-pull-request-github).
+[Ansible](https://marketplace.visualstudio.com/items?itemName=redhat.ansible) (includes YAML)
+and [ShellCheck](https://marketplace.visualstudio.com/items?itemName=timonwong.shellcheck).
 
 The best part is the built-in terminal (menu **Terminal**, **New Terminal**): your shell, right
 next to your files. On Windows, it is a Linux shell once VS Code is
@@ -19,12 +18,11 @@ roles/ntp/defaults/main.yml:3:1:ntp_server: ntp1.example.com
 ```
 
 This works for `rg`, error messages, ShellCheck, Ansible and test output. No copying of paths,
-no searching for the line. You will use this every day.
+no searching for the line. You will love this every day.
 
 !!! note "Do real pros use vi?"
     Some do, and that is fine. But "pros use vi" is an outdated myth. Good engineers use the
-    tool that makes them fast, and for most people that is a modern editor. You only need a
-    few [vim keys](ssh-and-vim.md#vim) for the rare edit on a server.
+    tool that makes them fast, and for most people that is a modern editor.
 
 ## Your system
 

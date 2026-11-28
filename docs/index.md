@@ -2,10 +2,6 @@
 
 **A shell environment for Linux and WSL, for vibe-coding fun or boring automation. Tool and docs.**
 
-You know Windows. You want to automate your infrastructure work: with scripts, with Ansible, with
-git and CI, maybe with an AI assistant at your side. For all of that, you need a good Linux
-command line.
-
 This setup helps you with:
 
 - **DevOps:** automate servers and clusters from the command line, instead of clicking
@@ -17,13 +13,14 @@ This setup helps you with:
   every commit
 - **Vibe coding:** [AI agents](ai.md) work in the same shell, with the same tools and checks
 
-shellenv gives you that command line with one command. These docs explain the basics, page by
-page, briefly. Each page links to the upstream docs for the details.
+shellenv gives you a good Linux command line with one command. These docs explain the basics,
+page by page, briefly. Each page links to the upstream docs for the details.
 
 ## What you get
 
-- **Ctrl-R** searches every command you ever typed
-- **a prompt** that shows the git branch, your changes and the Kubernetes context
+- **Ctrl-R** searches every command you ever typed, powered by [Atuin](https://atuin.sh/)
+- **a prompt** that shows the git branch, your changes and the Kubernetes context, powered by
+  [Starship](https://starship.rs/), see [Your prompt](git.md#your-prompt)
 - **modern tools:** `rg` and `fd` to search, `bat` to show files
 - **[mise](mise.md)** installs the tools, in exactly the version a project needs
 - **git, ready to use:** [prek](checks.md) hooks on every commit, and

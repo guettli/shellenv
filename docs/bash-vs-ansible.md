@@ -1,7 +1,7 @@
 # Bash or Ansible?
 
 Both automate your work. They are good at different jobs. Both turn your
-[post-its](ssh-and-vim.md#look-dont-touch) ("TODO, automate: ...") into something you can
+[post-its](ssh.md#look-dont-touch) ("TODO, automate: ...") into something you can
 repeat and review.
 
 ## Bash

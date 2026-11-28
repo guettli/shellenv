@@ -122,7 +122,7 @@ GitOps means: the desired state of your systems is in a git repository. A change
 request. After review and a green CI, the merge rolls it out, automatically. Nobody changes
 production by hand, so git always tells the truth: what is merged is what runs, and the history
 shows who changed what and why. No more changes via ssh, see
-[look, don't touch](ssh-and-vim.md#look-dont-touch).
+[look, don't touch](ssh.md#look-dont-touch).
 
 For servers, this can be CI that runs `ansible-playbook` after the merge. For Kubernetes, tools
 like [Argo CD](https://argo-cd.readthedocs.io/) and [Flux](https://fluxcd.io/) watch the

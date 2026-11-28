@@ -9,7 +9,7 @@ nav:
   - Start: index.md
   - Setup: setup.md
   - Linux basics: linux-basics.md
-  - ssh and vim: ssh-and-vim.md
+  - ssh: ssh.md
   - The prompt: prompt.md
   - Atuin: atuin.md
   - Git: git.md
@@ -20,6 +20,7 @@ nav:
   - Working with AI: ai.md
   - Reference: reference.md
   - Additional tools: additional-tools.md
+  - vim: vim.md
 
 theme:
   name: material

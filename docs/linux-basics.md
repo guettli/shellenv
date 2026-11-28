@@ -22,8 +22,8 @@ Coming from Windows? Paths use `/`, not `\`. There are no drive letters: everyth
 goes back). Type `**` and press Tab to search for a file by fuzzy search
 ([fzf](https://github.com/junegunn/fzf)): `cat **<Tab>`.
 
-**Ctrl-R** searches every command you ever typed ([Atuin](https://docs.atuin.sh/)). Type a few
-letters, press Enter to run it, or Tab to edit it first.
+**Ctrl-R** searches every command you ever typed. Type a few letters, press Enter to run it, or
+Tab to edit it first. See [Atuin](atuin.md).
 
 !!! warning "Ctrl-C does not copy"
     In the terminal, **Ctrl-C stops the running command**. To copy and paste, use

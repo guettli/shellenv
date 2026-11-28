@@ -18,9 +18,9 @@ page by page, briefly. Each page links to the upstream docs for the details.
 
 ## What you get
 
-- **Ctrl-R** searches every command you ever typed, powered by [Atuin](https://atuin.sh/)
+- **Ctrl-R** searches every command you ever typed, powered by [Atuin](atuin.md)
 - **a prompt** that shows the git branch, your changes and the Kubernetes context, powered by
-  [Starship](https://starship.rs/), see [Your prompt](git.md#your-prompt)
+  [Starship](https://starship.rs/), see [The prompt](prompt.md)
 - **modern tools:** `rg` and `fd` to search, `bat` to show files
 - **[mise](mise.md)** installs the tools, in exactly the version a project needs
 - **git, ready to use:** [prek](checks.md) hooks on every commit, and

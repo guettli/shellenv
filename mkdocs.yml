@@ -10,7 +10,9 @@ nav:
   - Setup: setup.md
   - Linux basics: linux-basics.md
   - ssh and vim: ssh-and-vim.md
-  - Git and the prompt: git.md
+  - The prompt: prompt.md
+  - Atuin: atuin.md
+  - Git: git.md
   - mise: mise.md
   - Secrets in .env: secrets.md
   - Checks and CI: checks.md

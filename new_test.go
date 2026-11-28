@@ -562,6 +562,7 @@ func TestBashrcMigratesLegacy(t *testing.T) {
 		{"no backup", "", false, true},
 		{"edited", "alias orig=1\n", true, false},
 		{"appended", "alias orig=1\n", false, false},
+		{"appended no newline", "alias orig=1", false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			withSkel(t, "# skel\n")
@@ -577,7 +578,7 @@ func TestBashrcMigratesLegacy(t *testing.T) {
 			if tc.edited {
 				current = managedHeader + "export MINE=1\n# old managed body\n"
 			}
-			if tc.name == "appended" {
+			if strings.HasPrefix(tc.name, "appended") {
 				current += "export CONDA=1\n"
 			}
 			mustWrite(t, rc, current)
@@ -595,7 +596,7 @@ func TestBashrcMigratesLegacy(t *testing.T) {
 			if _, err := os.Stat(cacheFileFor(Config{Source: legacyBashrcSource}, cacheDir)); !os.IsNotExist(err) {
 				t.Error("legacy cache entry not removed")
 			}
-			if tc.name == "appended" && !strings.HasSuffix(got, "export CONDA=1\n") {
+			if strings.HasPrefix(tc.name, "appended") && !strings.HasSuffix(got, "alias orig=1\nexport CONDA=1\n") {
 				t.Errorf("appended line not kept: %q", got)
 			}
 			if tc.edited {
@@ -605,5 +606,69 @@ func TestBashrcMigratesLegacy(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A managed file with the right content but the wrong mode (a hook that lost
+// its execute bit) gets its mode back.
+func TestApplyRepairsMode(t *testing.T) {
+	home := t.TempDir()
+	cacheDir := cacheDirFor(home)
+	c := Config{Source: "templates/git/hooks/pre-commit", Destination: filepath.Join(home, "hooks", "pre-commit"), Mode: 0755, NoHeader: true}
+	for i := 0; i < 2; i++ {
+		if err := processConfig(c, c.Data, cacheDir, "apply", false); err != nil {
+			t.Fatal(err)
+		}
+		if i == 0 {
+			if err := os.Chmod(c.Destination, 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	info, err := os.Stat(c.Destination)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0755 {
+		t.Errorf("mode = %v, want 0755", info.Mode().Perm())
+	}
+}
+
+// The "Committing as" line uses git's comment character, so git strips it.
+func TestPrepareCommitMsgCommentChar(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	hook, err := filepath.Abs("templates/git/hooks/prepare-commit-msg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ char, want string }{{"", "# Committing as: a@b.c\n"}, {";", "; Committing as: a@b.c\n"}, {"auto", "# Committing as: a@b.c\n"}} {
+		repo := t.TempDir()
+		run := func(args ...string) {
+			t.Helper()
+			cmd := exec.Command("git", args...)
+			cmd.Dir = repo
+			cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("git %v: %v %s", args, err, out)
+			}
+		}
+		run("init", "-q")
+		run("config", "user.email", "a@b.c")
+		if tc.char != "" {
+			run("config", "core.commentChar", tc.char)
+		}
+		msg := filepath.Join(repo, "MSG")
+		mustWrite(t, msg, "")
+		cmd := exec.Command("sh", hook, msg)
+		cmd.Dir = repo
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("hook: %v %s", err, out)
+		}
+		if got := readFile(t, msg); got != tc.want {
+			t.Errorf("commentChar %q: got %q, want %q", tc.char, got, tc.want)
+		}
 	}
 }

@@ -74,8 +74,11 @@ func uninstallFile(c Config, cacheDir string) error {
 		managed := info.Mode().IsRegular() && rerr == nil &&
 			((cacheErr == nil && bytes.Equal(current, cached)) || bytes.Equal(current, rendered))
 		if !managed {
-			if cacheErr == nil || bytes.HasPrefix(current, []byte(managedHeader)) {
+			switch {
+			case cacheErr == nil:
 				fmt.Printf("   kept %s (edited by hand)\n", tildePath(dest))
+			case bytes.HasPrefix(current, []byte(managedHeader)):
+				fmt.Printf("   kept %s (from another shellenv version; remove it by hand)\n", tildePath(dest))
 			}
 			return nil
 		}

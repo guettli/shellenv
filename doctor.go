@@ -154,7 +154,7 @@ func checkMise(d *doctor) {
 // date compared to this version's templates.
 func checkManagedFiles(d *doctor, homeDir string) {
 	cacheDir := cacheDirFor(homeDir)
-	var missing, edited, outdated []string
+	var missing, edited, outdated, foreign []string
 	for _, c := range managedConfigs(homeDir) {
 		dest, err := os.ReadFile(c.Destination)
 		if err != nil {
@@ -165,9 +165,13 @@ func checkManagedFiles(d *doctor, homeDir string) {
 		if err != nil || bytes.Equal(dest, rendered) {
 			continue
 		}
-		if cached, err := os.ReadFile(cacheFileFor(c, cacheDir)); err == nil && bytes.Equal(cached, dest) {
+		cached, cacheErr := os.ReadFile(cacheFileFor(c, cacheDir))
+		switch {
+		case cacheErr == nil && bytes.Equal(cached, dest):
 			outdated = append(outdated, tildePath(c.Destination))
-		} else {
+		case os.IsNotExist(cacheErr) && !c.NoAdopt:
+			foreign = append(foreign, tildePath(c.Destination))
+		default:
 			edited = append(edited, tildePath(c.Destination))
 		}
 	}
@@ -181,7 +185,10 @@ func checkManagedFiles(d *doctor, homeDir string) {
 		d.warn("shellenv diff   (shows the changes)\nMove your own settings to ~/.bashrc (bash) or ~/.gitconfig (git)",
 			"edited by hand (apply will stop): %s", strings.Join(edited, ", "))
 	}
-	if len(missing)+len(outdated)+len(edited) == 0 {
+	if len(foreign) > 0 {
+		d.warn("shellenv apply", "not written by shellenv (apply saves them as a backup, then replaces them): %s", strings.Join(foreign, ", "))
+	}
+	if len(missing)+len(outdated)+len(edited)+len(foreign) == 0 {
 		d.ok("all config files are up to date")
 	}
 }

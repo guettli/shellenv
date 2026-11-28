@@ -130,7 +130,11 @@ The `|` sends the output of one command to the next one. That is how small tools
 ls -l | grep 2026                 # only the lines with "2026"
 grep -rl TODO . | wc -l           # how many files have a TODO?
 env | grep -i proxy               # which proxy variables are set?
+journalctl -u nginx | grep -P 'error|timeout'   # lines with "error" or "timeout"
 ```
+
+`grep -P` uses Perl regular expressions: `|` means "or", `\d+` a number. Without `-P`, grep
+treats `|` as a normal character.
 
 `>` writes the output to a file, `>>` appends to it: `grep error app.log > errors.txt`
 

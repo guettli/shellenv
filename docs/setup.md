@@ -4,9 +4,8 @@
 
 Use [VS Code](https://code.visualstudio.com/). It is free, it runs on Linux, macOS and Windows,
 and most AI tools work in it. Good extensions to start:
-[Ansible](https://marketplace.visualstudio.com/items?itemName=redhat.ansible) (includes YAML),
-[ShellCheck](https://marketplace.visualstudio.com/items?itemName=timonwong.shellcheck) and
-[GitHub Pull Requests](https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-pull-request-github).
+[Ansible](https://marketplace.visualstudio.com/items?itemName=redhat.ansible) (includes YAML)
+and [ShellCheck](https://marketplace.visualstudio.com/items?itemName=timonwong.shellcheck).
 
 The best part is the built-in terminal (menu **Terminal**, **New Terminal**): your shell, right
 next to your files. On Windows, it is a Linux shell once VS Code is

@@ -6,6 +6,10 @@
 [init]
     defaultBranch = main
 
+[push]
+    # The first `git push` of a new branch creates it on the remote.
+    autoSetupRemote = true
+
 [diff]
     tool = meld
 

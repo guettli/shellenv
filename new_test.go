@@ -691,3 +691,88 @@ func TestPrepareCommitMsgCommentChar(t *testing.T) {
 		}
 	}
 }
+
+// With core.hooksPath set globally, the repository's own commit-msg hook
+// still runs, through the passthrough hook.
+func TestPassthroughHook(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	src, err := os.ReadFile("templates/git/hooks/passthrough")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	hooks := filepath.Join(dir, "hooks")
+	if err := os.MkdirAll(hooks, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(hooks, "commit-msg"), addManagedHeader(src), 0755); err != nil {
+		t.Fatal(err)
+	}
+	repo := filepath.Join(dir, "repo")
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = repo
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	if err := os.MkdirAll(repo, 0755); err != nil {
+		t.Fatal(err)
+	}
+	git("init", "-q")
+	git("config", "user.email", "a@b.c")
+	git("config", "user.name", "A")
+	git("config", "core.hooksPath", hooks)
+	marker := filepath.Join(dir, "ran")
+	own := filepath.Join(repo, ".git", "hooks", "commit-msg")
+	mustWrite(t, own, "#!/bin/sh\necho \"$1\" > "+marker+"\n")
+	if err := os.Chmod(own, 0755); err != nil {
+		t.Fatal(err)
+	}
+	git("commit", "-q", "--allow-empty", "-m", "x")
+	if !strings.Contains(readFile(t, marker), "COMMIT_EDITMSG") {
+		t.Error("the repository's commit-msg hook did not get its argument")
+	}
+}
+
+// Every managed file has its own cache baseline.
+func TestManagedConfigsUniqueCache(t *testing.T) {
+	seen := map[string]string{}
+	for _, c := range managedConfigs(t.TempDir()) {
+		k := cacheFileFor(c, "cache")
+		if other, ok := seen[k]; ok {
+			t.Errorf("%s and %s share the cache file %s", c.Destination, other, k)
+		}
+		seen[k] = c.Destination
+	}
+}
+
+// Without a login profile, apply creates ~/.bash_profile, and uninstall
+// removes it again. An existing ~/.profile is left alone.
+func TestBashProfile(t *testing.T) {
+	home := t.TempDir()
+	if err := ensureBashProfile(home, "apply"); err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(home, ".bash_profile")
+	if readFile(t, p) != bashProfile {
+		t.Fatal("~/.bash_profile not created")
+	}
+	if err := removeBashProfile(home); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(p); !os.IsNotExist(err) {
+		t.Error("~/.bash_profile not removed")
+	}
+	mustWrite(t, filepath.Join(home, ".profile"), "# mine\n")
+	if err := ensureBashProfile(home, "apply"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(p); !os.IsNotExist(err) {
+		t.Error("~/.bash_profile created although ~/.profile exists")
+	}
+}

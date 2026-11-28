@@ -28,6 +28,12 @@ machine. It is what most guides and colleagues use.
 1. Install [VS Code](https://code.visualstudio.com/docs/setup/mac).
 2. Open a terminal and [install shellenv](#install).
 
+!!! shellenv "With shellenv"
+    macOS starts zsh in a new terminal, but shellenv sets up bash. The installer tells you the
+    command to switch, for example `chsh -s /bin/bash`. shellenv also creates `~/.bash_profile` (if you
+    have none), because the macOS Terminal starts bash as a login shell, which skips
+    `~/.bashrc`.
+
 shellenv should work on macOS, too, but it is less tested there. Run `shellenv doctor`: it tells
 you what to change.
 

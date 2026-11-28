@@ -51,6 +51,10 @@ func runUninstall(args []string) int {
 		fmt.Printf("❌ ~/.bashrc: %v\n", err)
 		problems++
 	}
+	if err := removeBashProfile(homeDir); err != nil {
+		fmt.Printf("❌ ~/.bash_profile: %v\n", err)
+		problems++
+	}
 	// Remove empty directories of the cache, so a later apply starts fresh.
 	removeEmptyDirs(cacheDir)
 

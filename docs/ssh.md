@@ -63,9 +63,6 @@ df -h                             # free disk space
 free -h                           # free memory
 ```
 
-See the [OpenSSH manual](https://www.openssh.com/manual.html) for more, or ask your favorite AI
-tool.
-
 ## Look, don't touch { #look-dont-touch }
 
 !!! postit "Looking at files via ssh is OK. Changing things via ssh is not OK. Stop that!"
@@ -79,5 +76,8 @@ tool.
     and the next server does not get it.
 
     The post-it becomes a [script or a playbook](bash-vs-ansible.md), and the playbook becomes
-    a pull request that [CI checks](gitops.md#ci) and [GitOps](gitops.md#gitops) rolls out. Then the post-it goes
-    in the bin.
+    a pull request that [CI checks](gitops.md#ci) and [GitOps](gitops.md#gitops) rolls out.
+    Then the post-it goes in the bin.
+
+See the [OpenSSH manual](https://www.openssh.com/manual.html) for more, or ask your favorite AI
+tool.

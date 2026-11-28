@@ -1,7 +1,7 @@
 # mise
 
-[mise](https://mise.jdx.dev/) installs tools: Python, Node.js, Terraform, kubectl, Ansible and
-hundreds more. You choose the version per project. No admin rights, no `sudo`, no conflicts
+[mise](https://mise.jdx.dev/) installs tools: Python, Node.js, kubectl, Ansible and hundreds
+more. You choose the version per project. No admin rights, no `sudo`, no conflicts
 between projects.
 
 It changes your [`PATH`](linux-basics.md#path-where-the-shell-finds-commands): the list of
@@ -69,7 +69,7 @@ Python 3.12.3
 
 The project's [environment variables](#environment-variables-and-tasks) come and go the same
 way. You never activate anything by hand. This needs `mise activate` in your `~/.bashrc`, see
-the [mise docs](https://mise.jdx.dev/getting-started.html). shellenv does that for you.
+the [mise docs](https://mise.jdx.dev/getting-started.html).
 
 !!! note "Scripts and agents"
     This happens in your interactive shell. A script or an AI agent that runs `bash -c ...`

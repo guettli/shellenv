@@ -9,6 +9,9 @@ work in your copy, and push your changes back.
 
 ## Five minutes of git
 
+Once: log in to GitHub with `gh auth login` and choose SSH. It uploads your
+[ssh key](ssh.md) to GitHub, so `git clone git@github.com:...` and `git push` work.
+
 ```bash
 git clone git@github.com:your-org/infra.git   # get a copy of a repository
 cd infra
@@ -18,7 +21,7 @@ git status                                     # what changed?
 git diff                                       # show the changes
 git add ntp.conf                               # select the change for the next commit
 git commit -m "Use the new NTP server"         # save it, with a message
-git push                                       # send the branch to GitHub
+git push -u origin fix-ntp-server              # send the branch to GitHub (-u: only the first time)
 ```
 
 On GitHub, open a **pull request** for your branch (in the terminal: `gh pr create`). A

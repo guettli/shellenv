@@ -46,7 +46,7 @@ Make it executable once, git keeps that: `chmod +x scripts/check.sh`.
     - You run and test them on your machine: `./scripts/check.sh`. No push-and-wait.
     - Moving to GitLab CI, Forgejo Actions or anything else means changing a few lines.
 
-CI has no shellenv, so the project's `mise.toml` must list the tools. Run this once in the
+CI starts on an empty machine, so the project's `mise.toml` must list the tools. Run this once in the
 project and commit `mise.toml`:
 
 ```bash
@@ -104,7 +104,8 @@ ready for production. Install it on the server with Ansible, not by hand
 On your machine:
 
 1. `mise use -g kubectl` installs `kubectl`.
-2. Copy `/etc/rancher/k3s/k3s.yaml` from the server to `~/.kube/config`. In that file, change
+2. Copy the kubeconfig from the server. Only root can read it, so use `sudo`:
+   `ssh server sudo cat /etc/rancher/k3s/k3s.yaml > ~/.kube/config`. In that file, change
    `127.0.0.1` to the server's name.
 3. Give the cluster a name: `kubectl config rename-context default prod`.
 

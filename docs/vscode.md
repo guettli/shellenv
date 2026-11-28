@@ -22,8 +22,8 @@ $ grep -rn ntp_server roles
 roles/ntp/defaults/main.yml:3:ntp_server: ntp1.example.com
 ```
 
-This works for `grep -n`, `rg`, error messages, ShellCheck, Ansible and test output. No copying of paths, no
-searching for the line. You will love this every day.
+This works for `grep -n`, error messages, ShellCheck, Ansible and test output. No copying of
+paths, no searching for the line. You will love this every day.
 
 - **Ctrl-F** searches the output of the terminal.
 - **`reset; ./run-tests.sh`** clears the terminal first, so you see only the last run.

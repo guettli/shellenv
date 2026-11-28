@@ -33,6 +33,10 @@ closed before.
 - A few well-known token formats (GitHub, AWS, Slack, Stripe) are not saved. Other passwords
   are. Keep secrets out of commands: use [`.env`](secrets.md).
 - The history stays on your machine. Atuin can sync it between machines, encrypted, but only
-  if you run `atuin login`. shellenv does not do that for you automatically.
+  if you run `atuin login`.
+
+!!! shellenv "With shellenv"
+    shellenv installs Atuin, but does not run `atuin login` for you automatically. Sync stays
+    off until you do.
 
 See the [Atuin docs](https://docs.atuin.sh/) for more, or ask your favorite AI tool.

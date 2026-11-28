@@ -37,15 +37,17 @@ WSL (Windows Subsystem for Linux) runs a real Linux next to Windows. You need no
 virtual machine to manage, no dual boot.
 
 1. Install WSL with Ubuntu: [Microsoft's guide](https://learn.microsoft.com/windows/wsl/install).
-   It is one command in an admin terminal: `wsl --install`. It installs the current Ubuntu LTS. It needs admin rights and
-   virtualization in the BIOS. On a company laptop, you may need a ticket to IT.
+   It is one command in an admin terminal: `wsl --install`. It installs the current Ubuntu
+   LTS. It needs admin rights and virtualization in the BIOS. On a company laptop, you may
+   need a ticket to IT.
 2. Use [Windows Terminal](https://learn.microsoft.com/windows/terminal/). It has a tab for
    Ubuntu.
 3. Install [VS Code](https://code.visualstudio.com/) on Windows, with the
    [WSL extension](https://code.visualstudio.com/docs/remote/wsl). Install the other extensions
-   (see [VS Code](vscode.md#extensions)) from a VS Code window that is connected to WSL, so they run
-   in Linux.
-4. Open the Ubuntu tab and [install shellenv](#install).
+   (see [VS Code](vscode.md#extensions)) from a VS Code window that is connected to WSL, so
+   they run in Linux.
+4. Open the Ubuntu tab and install the [OS packages](#os-packages) below.
+5. [Install shellenv](#install).
 
 !!! warning "Work in the Linux file system"
     Keep your projects in your Linux home directory (`~/projects`), not below `/mnt/c/`.
@@ -98,6 +100,8 @@ or `winget` (Windows).
 | Program | What for | Install |
 | --- | --- | --- |
 | [CopyQ](https://hluk.github.io/CopyQ/) | Clipboard history: everything you copied, searchable. On WSL, install it on Windows: it sees the clipboard shared with Linux | `sudo apt install copyq`, Windows: `winget install hluk.CopyQ` |
+| git, curl | The installer needs them. Often already there | `sudo apt install git curl` |
 | bash-completion | Tab completion for more commands | `sudo apt install bash-completion` |
+| [Meld](https://meldmerge.org/) | Compare files and directories, `git difftool`, see [Git](git.md#meld) | `sudo apt install meld` |
 
 See the linked guides for more, or ask your favorite AI tool.

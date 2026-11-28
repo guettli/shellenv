@@ -43,7 +43,7 @@ Check that git really ignores the file:
 git status --ignored    # .env must be listed under "Ignored files"
 ```
 
-## Two more rules
+## Three more rules
 
 - **Do not paste secrets into chats**, also not into an AI tool. An AI agent can read the files
   in your project, `.env` too. Keep the real production secrets out of the directories you

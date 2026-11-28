@@ -9,12 +9,12 @@
 | `shellenv doctor` | Check the setup and show how to fix problems |
 | `shellenv tips` | Show what your shell can do |
 | `shellenv update` | Update shellenv itself, then apply |
-| `shellenv uninstall` | Remove the managed files and restore the ones from before |
+| `shellenv uninstall` | Remove the managed files and restore the ones from before. The tools mise installed stay; `mise prune` removes them |
 | `shellenv version` | Print the version |
 
 ## Your own settings
 
-Files that shellenv manages start with `# DO NOT EDIT`. If you edit one, the next `apply`
+Most files that shellenv manages start with `# DO NOT EDIT`. If you edit one, the next `apply`
 stops and shows you the diff. Put your own settings here instead:
 
 | File | For |

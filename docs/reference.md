@@ -59,8 +59,9 @@ install or upgrade kubectl.
 
 ## Git
 
-shellenv manages `~/.config/git/config`: the global hooks and a few defaults. `~/.gitconfig` is
-yours, and its settings win.
+shellenv manages `~/.config/git/config`: the global hooks, `main` as the default branch,
+and [meld](git.md#meld) for `git difftool` and `git mergetool`. `~/.gitconfig` is yours, and
+its settings win.
 
 The global hooks are in `~/.config/git/hooks`. On every commit they run
 [betterleaks](prek.md#betterleaks), then [prek](prek.md) if the repository has a

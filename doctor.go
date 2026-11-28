@@ -197,6 +197,9 @@ func checkGit(d *doctor, homeDir string) {
 	if !fileExists(filepath.Join(homeDir, ".gitconfig")) {
 		d.warn("shellenv apply", "~/.gitconfig is missing: `git config --global` would write into the managed ~/.config/git/config")
 	}
+	if _, err := exec.LookPath("meld"); err != nil {
+		d.warn(installHint("meld"), "meld is not installed: git difftool and git mergetool need it")
+	}
 	name, email := gitGlobal("user.name"), gitGlobal("user.email")
 	if name == "" || email == "" {
 		d.warn(identityFix, "git does not know your name and email yet")

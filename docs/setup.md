@@ -18,12 +18,11 @@ roles/ntp/defaults/main.yml:3:1:ntp_server: ntp1.example.com
 ```
 
 This works for `rg`, error messages, ShellCheck, Ansible and test output. No copying of paths,
-no searching for the line. You will use this every day.
+no searching for the line. You will love this every day.
 
 !!! note "Do real pros use vi?"
     Some do, and that is fine. But "pros use vi" is an outdated myth. Good engineers use the
-    tool that makes them fast, and for most people that is a modern editor. You only need a
-    few [vim keys](ssh-and-vim.md#vim) for the rare edit on a server.
+    tool that makes them fast, and for most people that is a modern editor.
 
 ## Your system
 

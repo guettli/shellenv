@@ -41,7 +41,7 @@ ones.
 | Tool | Purpose |
 | --- | --- |
 | [mise](https://mise.jdx.dev/) | Installs and updates all the tools below |
-| [Starship](https://starship.rs/) | The [prompt](git.md#your-prompt) |
+| [Starship](https://starship.rs/) | The [prompt](prompt.md) |
 | [Atuin](https://docs.atuin.sh/) | Ctrl-R: search your shell history. It stays on your machine unless you run `atuin login` |
 | [fzf](https://github.com/junegunn/fzf) | Fuzzy search: `**<Tab>` |
 | [zoxide](https://github.com/ajeetdsouza/zoxide) | `z <dir>`: jump to directories |

@@ -109,6 +109,8 @@ man tar         # the full manual. q quits.
 tar --help      # most commands print their options
 ```
 
+Short examples instead of the full manual: [tldr](additional-tools.md#tealdeer).
+
 ## tmux
 
 [tmux](https://github.com/tmux/tmux/wiki) keeps programs running when you close the terminal or
@@ -119,6 +121,6 @@ it back. Use it for long jobs on a server, and for an
 shellenv turns on the mouse in tmux: click a pane, scroll with the wheel. To select text for
 copying, hold Shift while you drag.
 
-See the linked pages for more, or ask your favorite AI tool.
-
 More small helpers that shellenv installs: [Additional tools](additional-tools.md).
+
+See the linked pages for more, or ask your favorite AI tool.

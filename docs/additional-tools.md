@@ -38,12 +38,13 @@ tool.
 ## tealdeer: short examples { #tealdeer }
 
 `man` pages are long. `tldr` ([tealdeer](https://github.com/tealdeer-rs/tealdeer)) shows the
-five commands you most likely want:
+commands you most likely want:
 
 ```bash
 tldr tar         # how do I pack and unpack an archive?
 tldr rsync
-tldr --update    # download the newest examples
 ```
+
+The examples update by themselves once a week.
 
 See the [tldr pages](https://tldr.sh/) for more, or ask your favorite AI tool.

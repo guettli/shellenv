@@ -8,8 +8,7 @@ them.
 
 - **No Ansible, no Terraform.** Nobody configures servers. There is nothing to configure.
 - **Not much fiddling at the [root level](mise.md#three-levels).** The operating system of a
-  node is small and the same everywhere, for example [Talos Linux](https://www.talos.dev/) or
-  [Flatcar](https://www.flatcar.org/). You do not install packages on it, and you do not log in
+  node is small and the same everywhere. You do not install packages on it, and you do not log in
   to change it ([look, don't touch](ssh.md#look-dont-touch)).
 - **Linux servers are dumb nodes.** They are created and deleted, again and again. A node has
   no name you need to remember, and nothing on it that you need to keep.

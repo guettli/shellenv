@@ -17,15 +17,15 @@ Tools live on three levels:
 
 | Level | Install with | For |
 | --- | --- | --- |
-| **System** (root, all users) | `sudo apt install`, on macOS `brew` | the OS and its programs, see [OS packages](setup.md#os-packages) |
-| **You** (your home directory) | `mise use -g` | tools you want everywhere, see [below](#tools-for-you) |
-| **Project** (the git repository) | `mise use` | the exact versions this project needs, see [below](#tools-per-project) |
+| **Root** | `sudo apt install`, on macOS `brew` | the OS and its programs, for all users, see [OS packages](setup.md#os-packages) |
+| **Home** | `mise use -g` | tools you want everywhere, in your home directory, see [below](#tools-for-you) |
+| **Project** | `mise use` | the exact versions this git repository needs, see [below](#tools-per-project) |
 
-On a server, the system level is often the only one. Nobody works in a home directory there:
+On a server, root is often the only level. Nobody works in a home directory there:
 the packages come from `apt`, installed by a playbook.
 
-On your machine, a level lower in the table wins: mise puts your tools in front of the
-system's in `PATH`, and the project's tools in front of both.
+On your machine, a level lower in the table wins: mise puts the home tools in front of the
+root ones in `PATH`, and the project's tools in front of both.
 
 Prefer the project level. Then a colleague, CI and an AI agent all get the same versions, and
 nobody has to ask "which version do you have?".

@@ -33,22 +33,6 @@ page by page, briefly. Each page links to the upstream docs for the details.
 shellenv changes only your user account. It needs no root and no `sudo`. You can undo it with
 `shellenv uninstall`.
 
-## Install
-
-First read [Setup](setup.md): install VS Code, and on Windows also WSL. Then, in your Linux or
-macOS terminal (on Windows: the Ubuntu tab):
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/guettli/shellenv/main/install.sh | sh
-```
-
-Open a new terminal (the old one does not know the new commands yet), then run:
-
-```bash
-shellenv tips     # what your new shell can do
-shellenv doctor   # check the setup; it prints a fix for each problem
-```
-
 ## Where to go next
 
 Start with [Setup](setup.md), then read the pages in order, top to bottom. Each one is short.

@@ -37,12 +37,12 @@ no searching for the line. You will love this every day.
 1. Install [VS Code](https://code.visualstudio.com/docs/setup/linux) the way your distribution
    recommends.
 2. Install the [OS packages](#os-packages) below.
-3. Open a terminal and [install shellenv](index.md#install).
+3. Open a terminal and [install shellenv](#install).
 
 ## macOS
 
 1. Install [VS Code](https://code.visualstudio.com/docs/setup/mac).
-2. Open a terminal and [install shellenv](index.md#install).
+2. Open a terminal and [install shellenv](#install).
 
 shellenv should work on macOS, too, but it is less tested there. Run `shellenv doctor`: it tells
 you what to change.
@@ -61,7 +61,7 @@ virtual machine to manage, no dual boot.
    [WSL extension](https://code.visualstudio.com/docs/remote/wsl). Install the other extensions
    (the ones [above](#use-vs-code)) from a VS Code window that is connected to WSL, so they run
    in Linux.
-4. Open the Ubuntu tab and [install shellenv](index.md#install).
+4. Open the Ubuntu tab and [install shellenv](#install).
 
 !!! warning "Work in the Linux file system"
     Keep your projects in your Linux home directory (`~/projects`), not below `/mnt/c/`.
@@ -90,42 +90,20 @@ Explorer under `\\wsl$\Ubuntu\home\<you>`, or with `explorer.exe .` in the shell
     then run `wsl --shutdown`. See
     [WSL networking](https://learn.microsoft.com/windows/wsl/networking#mirrored-mode-networking).
 
-## Behind a corporate proxy { #proxy }
+## Install shellenv { #install }
 
-If `curl`, `git` or the shellenv install fail with a timeout or a certificate error, your
-company probably uses a proxy, and maybe a firewall that inspects TLS. Ask IT for the proxy
-address and the company's root certificate. Then:
+In your Linux or macOS terminal (on Windows: the Ubuntu tab):
 
 ```bash
-# in ~/.bashrc.local
-export HTTPS_PROXY=http://proxy.example.com:8080
-export HTTP_PROXY=$HTTPS_PROXY
-export NO_PROXY=localhost,127.0.0.1,.example.com
-# some tools read only the lowercase names
-export https_proxy=$HTTPS_PROXY http_proxy=$HTTP_PROXY no_proxy=$NO_PROXY
+curl -fsSL https://raw.githubusercontent.com/guettli/shellenv/main/install.sh | sh
 ```
 
-Before shellenv is installed, nothing reads `~/.bashrc.local`: run the `export` lines in the
-terminal too, then install.
-
-`sudo` does not pass these variables on, so `sudo apt` needs its own setting:
+Open a new terminal (the old one does not know the new commands yet), then run:
 
 ```bash
-printf 'Acquire::http::Proxy "%s";\nAcquire::https::Proxy "%s";\n' "$HTTPS_PROXY" "$HTTPS_PROXY" |
-    sudo tee /etc/apt/apt.conf.d/95proxy
+shellenv tips     # what your new shell can do
+shellenv doctor   # check the setup; it prints a fix for each problem
 ```
-
-```bash
-# trust the company's root certificate (Ubuntu, Debian)
-sudo cp company-root-ca.crt /usr/local/share/ca-certificates/
-sudo update-ca-certificates
-```
-
-Many people behind one company IP address share GitHub's limit for anonymous downloads, and mise
-downloads its tools from GitHub. If `mise install` fails with "rate limit", log in with
-`gh auth login` (see [Git](git.md#github-login)): mise uses gh's login by itself. If gh is not
-installed yet, create a token on GitHub (Settings, Developer settings, fine-grained token, no
-permissions needed) and put `export MISE_GITHUB_TOKEN=...` into `~/.bashrc.local`.
 
 ## Installed by the OS, not by mise { #os-packages }
 
@@ -137,6 +115,6 @@ or `winget` (Windows).
 | --- | --- | --- |
 | [CopyQ](https://hluk.github.io/CopyQ/) | Clipboard history: everything you copied, searchable. On WSL, install it on Windows: it sees the clipboard shared with Linux | `sudo apt install copyq`, Windows: `winget install hluk.CopyQ` |
 | bash-completion | Tab completion for more commands | `sudo apt install bash-completion` |
-| ca-certificates | Trusted certificates, see [proxy](#proxy) | Usually there already |
+| ca-certificates | Trusted certificates for HTTPS | Usually there already |
 
 See the linked guides for more, or ask your favorite AI tool.

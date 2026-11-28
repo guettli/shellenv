@@ -38,7 +38,7 @@ test "$(bash -ic 'echo $FROM_INSTALLER' </dev/null 2>/dev/null | tail -n1)" = 1
 # The identity stayed in ~/.gitconfig, the managed file has the hooks.
 test "$(git config user.email)" = ci@example.com
 grep -q ci@example.com "$HOME/.gitconfig"
-if grep -q email "$HOME/.config/git/config"; then exit 1; fi
+if git config --file "$HOME/.config/git/config" user.email; then exit 1; fi
 grep -q hooksPath "$HOME/.config/git/config"
 
 # The global hook blocks a secret, in a repository without any hook config.

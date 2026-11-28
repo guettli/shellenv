@@ -1,29 +1,9 @@
 # Setup
 
-## Use VS Code
+## VS Code first
 
-Use [VS Code](https://code.visualstudio.com/). It is free, it runs on Linux, macOS and Windows,
-and most AI tools work in it. Good extensions to start:
-[Ansible](https://marketplace.visualstudio.com/items?itemName=redhat.ansible) (includes YAML)
-and [ShellCheck](https://marketplace.visualstudio.com/items?itemName=timonwong.shellcheck).
-
-The best part is the built-in terminal (menu **Terminal**, **New Terminal**): your shell, right
-next to your files. On Windows, it is a Linux shell once VS Code is
-[connected to WSL](#windows-wsl). When a command prints a file name with a line number,
-Ctrl-click it (Cmd-click on macOS), and VS Code opens the file at that line:
-
-```text
-$ rg ntp_server        # output as configured by shellenv
-roles/ntp/defaults/main.yml:3:1:ntp_server: ntp1.example.com
-```
-
-This works for error messages, ShellCheck, Ansible, test output, and `rg` as shellenv sets it
-up. No copying of paths,
-no searching for the line. You will love this every day.
-
-!!! note "Do real pros use vi?"
-    Some do, and that is fine. But "pros use vi" is an outdated myth. Good engineers use the
-    tool that makes them fast, and for most people that is a modern editor.
+Install [VS Code](https://code.visualstudio.com/) on the machine you work on. Why, and how to
+use it: [VS Code](vscode.md).
 
 ## Your system
 
@@ -63,7 +43,7 @@ virtual machine to manage, no dual boot.
    Ubuntu.
 3. Install [VS Code](https://code.visualstudio.com/) on Windows, with the
    [WSL extension](https://code.visualstudio.com/docs/remote/wsl). Install the other extensions
-   (the ones [above](#use-vs-code)) from a VS Code window that is connected to WSL, so they run
+   (see [VS Code](vscode.md#extensions)) from a VS Code window that is connected to WSL, so they run
    in Linux.
 4. Open the Ubuntu tab and [install shellenv](#install).
 

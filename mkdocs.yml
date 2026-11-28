@@ -10,6 +10,7 @@ validation:
 
 nav:
   - Start: index.md
+  - VS Code: vscode.md
   - Setup: setup.md
   - Linux basics: linux-basics.md
   - ssh: ssh.md

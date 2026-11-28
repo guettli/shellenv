@@ -35,4 +35,5 @@ shellenv changes only your user account. It needs no root and no `sudo`. You can
 
 ## Where to go next
 
-Start with [Setup](setup.md), then read the pages in order, top to bottom. Each one is short.
+Start with [VS Code](vscode.md) and [Setup](setup.md), then read the pages in order, top to
+bottom. Each one is short.

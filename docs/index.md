@@ -6,6 +6,17 @@ You know Windows. You want to automate your infrastructure work: with scripts, w
 git and CI, maybe with an AI assistant at your side. For all of that, you need a good Linux
 command line.
 
+This setup helps you with:
+
+- **DevOps:** automate servers and clusters from the command line, instead of clicking
+- **[GitOps](checks.md#gitops-git-decides-what-runs):** the desired state is in git, a pull
+  request changes it, [CI](checks.md#ci) checks it
+- **Linux scripting:** [Bash scripts](bash-vs-ansible.md) that stop at the first error, and
+  Ansible for many servers
+- **Software development:** [git](git.md), [pinned tools](mise.md), [checks](checks.md) on
+  every commit
+- **Vibe coding:** [AI agents](ai.md) work in the same shell, with the same tools and checks
+
 shellenv gives you that command line with one command. These docs explain the basics, page by
 page, briefly. Each page links to the upstream docs for the details.
 

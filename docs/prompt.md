@@ -18,7 +18,7 @@ The prompt is the text in front of your cursor. shellenv uses
 | `14:32` | The time, on the second line. Handy when you scroll back to see when a command ran |
 | `❯` | You type here. Green: the last command worked. Red: it failed |
 
-What the brackets tell you:
+What the brackets tell you (the git words are explained on the next pages, see [Git](git.md)):
 
 | Sign | Meaning |
 | --- | --- |

@@ -51,8 +51,8 @@ git status --ignored    # .env must be listed under "Ignored files"
 - **If a secret was committed anyway**, deleting it is not enough. Change the secret (rotate
   it), then fix the history. [betterleaks](checks.md#betterleaks) stops most of these mistakes
   before the commit.
-- **Secrets that must be in git**, for CI and [GitOps](checks.md#gitops-git-decides-what-runs):
-  encrypt them with [sops and age](checks.md#sops).
+- **Secrets that must be in git**, for CI and [GitOps](gitops.md):
+  encrypt them with [sops and age](gitops.md#sops).
 
 See the [mise environment docs](https://mise.jdx.dev/environments/) for more, or ask your
 favorite AI tool.

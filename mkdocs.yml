@@ -19,6 +19,7 @@ nav:
   - mise: mise.md
   - Secrets in .env: secrets.md
   - Checks and CI: checks.md
+  - GitOps: gitops.md
   - Bash or Ansible?: bash-vs-ansible.md
   - Working with AI: ai.md
   - Reference: reference.md

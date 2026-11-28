@@ -111,6 +111,14 @@ tar --help      # most commands print their options
 
 Short examples instead of the full manual: [tldr](additional-tools.md#tealdeer).
 
+!!! tip "Ask AI"
+    AI tools know the Linux basics very well. Ask them: "What does `tar -xzf` do?", "Why does
+    this command fail?", "Write a script that finds all log files older than 30 days." Read the
+    answer before you run it.
+
+    *I have used Linux since 1996, and I still ask AI almost every day to help me build custom
+    scripts. — Thomas, author of shellenv*
+
 ## tmux
 
 [tmux](https://github.com/tmux/tmux/wiki) keeps programs running when you close the terminal or

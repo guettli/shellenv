@@ -24,7 +24,8 @@ if [ "$(uname)" = Linux ]; then tools="$tools eza"; fi
 bash -ic "command -v $tools && type z && alias ll" </dev/null
 
 # A second apply changes nothing.
-shellenv apply </dev/null | tee "$HOME/apply2.log"
+shellenv apply </dev/null >"$HOME/apply2.log" 2>&1 || { cat "$HOME/apply2.log"; exit 1; }
+cat "$HOME/apply2.log"
 if grep -q '✅ Applied' "$HOME/apply2.log"; then exit 1; fi
 
 # An installer appends to ~/.bashrc: apply moves it to ~/.bashrc.local.
@@ -36,6 +37,8 @@ test "$(bash -ic 'echo $FROM_INSTALLER' </dev/null 2>/dev/null | tail -n1)" = 1
 
 # The identity stayed in ~/.gitconfig, the managed file has the hooks.
 test "$(git config user.email)" = ci@example.com
+grep -q ci@example.com "$HOME/.gitconfig"
+if grep -q email "$HOME/.config/git/config"; then exit 1; fi
 grep -q hooksPath "$HOME/.config/git/config"
 
 # The global hook blocks a secret, in a repository without any hook config.
@@ -44,10 +47,13 @@ git init -q "$repo"
 # A random GitHub token (generated, so this file itself has no secret).
 printf 'token = "ghp_%s"\n' "$(head -c 300 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9' | head -c 36)" >"$repo/config.txt"
 git -C "$repo" add config.txt
-if bash -ic "git -C '$repo' commit -q -m leak" </dev/null; then
+if bash -ic "git -C '$repo' commit -q -m leak" </dev/null >"$HOME/leak.log" 2>&1; then
+    cat "$HOME/leak.log"
     echo "commit with a secret was not blocked"
     exit 1
 fi
+cat "$HOME/leak.log"
+grep -q 'betterleaks found a secret' "$HOME/leak.log"
 
 shellenv doctor || true
 shellenv tips >/dev/null

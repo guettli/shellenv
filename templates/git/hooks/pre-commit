@@ -10,12 +10,17 @@ root=$(git rev-parse --show-toplevel)
 cd "$root" || exit 1
 
 if betterleaks version >/dev/null 2>&1; then
-    betterleaks git --pre-commit --staged --redact --no-banner --log-level warn || {
+    betterleaks git --pre-commit --staged --redact --no-banner --verbose --log-level warn
+    status=$?
+    if [ "$status" -eq 1 ]; then
         echo "pre-commit hook: betterleaks found a secret in the staged changes (see above)." >&2
         echo "Remove it (put secrets into .env, see https://guettli.github.io/shellenv/secrets/)," >&2
         echo "or mark a false positive with a 'betterleaks:allow' comment." >&2
         exit 1
-    }
+    elif [ "$status" -ne 0 ]; then
+        echo "pre-commit hook: betterleaks failed (exit code $status, see above). Fix it, or commit with --no-verify." >&2
+        exit "$status"
+    fi
 else
     echo "pre-commit hook: 'betterleaks' does not run, commits are not checked for secrets. Run 'shellenv apply'." >&2
 fi

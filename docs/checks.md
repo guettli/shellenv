@@ -95,8 +95,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5   # installs the tools from mise.toml (prek, betterleaks, ...)
+      - uses: jdx/mise-action@v5   # installs the tools from the project's mise.toml
       - run: prek run --all-files
+```
+
+CI has no shellenv, so the project's `mise.toml` must list the tools. Run this once in the
+project and commit `mise.toml`:
+
+```bash
+mise use prek betterleaks
 ```
 
 The pull request shows the result: a green check mark, or a red cross. **Red means: do not

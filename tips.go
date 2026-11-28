@@ -38,7 +38,8 @@ Projects
 Your own settings
   ~/.bashrc.local   Your bash settings (aliases, exports, ...)
   ~/.gitconfig      Your git settings (they win over the managed ones)
-  shellenv never touches these files. Do not edit ~/.bashrc itself.
+  shellenv never changes ~/.bashrc.local. It only creates ~/.gitconfig and
+  sets your name and email there, if git has none. Do not edit ~/.bashrc.
 
 Keeping it up to date
   shellenv update     Get the newest version and apply it

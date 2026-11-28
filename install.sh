@@ -59,6 +59,10 @@ chmod 755 "$bin_dir/shellenv.new"
 mv "$bin_dir/shellenv.new" "$bin_dir/shellenv"
 say "✅ Installed $bin_dir/shellenv"
 
+case ":$PATH:" in
+*":$bin_dir:"*) bin_on_path=yes ;;
+*) bin_on_path=no ;;
+esac
 export PATH="$bin_dir:$HOME/.local/bin:$PATH"
 
 if ! command -v mise >/dev/null 2>&1; then
@@ -74,7 +78,6 @@ else
     shellenv apply
 fi
 
-case ":$PATH:" in
-*":$bin_dir:"*) ;;
-*) say "Note: $bin_dir is on PATH in new terminals (set by the new shell config)." ;;
-esac
+if [ "$bin_on_path" = no ]; then
+    say "Note: open a new terminal: $bin_dir is on PATH there (set by the new ~/.bashrc)."
+fi

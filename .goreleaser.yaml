@@ -1,5 +1,8 @@
 version: 2
 
+# install.sh and `shellenv update` download shellenv_<os>_<arch>.tar.gz.
+project_name: shellenv
+
 builds:
   - env:
       - CGO_ENABLED=0

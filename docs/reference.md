@@ -63,7 +63,8 @@ yours, and its settings win.
 
 The global hooks are in `~/.config/git/hooks`. On every commit they run
 [betterleaks](checks.md#betterleaks), then [prek](checks.md) if the repository has a
-`prek.toml` or `.pre-commit-config.yaml`, then the repository's own `.git/hooks`, if any.
+`prek.toml` or `.pre-commit-config.yaml`. Without such a config, the repository's own
+`.git/hooks/pre-commit` runs instead, if there is one.
 
 ## Source
 

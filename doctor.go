@@ -191,6 +191,9 @@ func checkGit(d *doctor, homeDir string) {
 	if err := checkXDGConfigHome(homeDir); err != nil {
 		d.warn("", "%v", err)
 	}
+	if !fileExists(filepath.Join(homeDir, ".gitconfig")) {
+		d.warn("shellenv apply", "~/.gitconfig is missing: `git config --global` would write into the managed ~/.config/git/config")
+	}
 	name, email := gitGlobal("user.name"), gitGlobal("user.email")
 	if name == "" || email == "" {
 		d.warn(identityFix, "git does not know your name and email yet")

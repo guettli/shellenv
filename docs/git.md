@@ -32,7 +32,7 @@ commit and push buttons. Use what you like. Both work on the same repository.
 !!! tip "Who are you?"
     git writes your name and email into every commit. `shellenv apply` asks for them if git
     does not know them yet, and stores them with `git config --global` in `~/.gitconfig`.
-    Every commit prints `Committing as: <email>`, so you see which email it uses.
+    Every commit shows `Committing as: <email>` (in the editor, or in the terminal with `-m`), so you see which email it uses.
 
 See the [Pro Git book](https://git-scm.com/book/en/v2) and
 [GitHub's docs](https://docs.github.com/en/get-started/using-git) for more, or ask your

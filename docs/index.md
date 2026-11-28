@@ -13,7 +13,7 @@ page, briefly. Each page links to the upstream docs for the details.
 
 - **Ctrl-R** searches every command you ever typed
 - **a prompt** that shows the git branch, your changes and the Kubernetes context
-- **modern tools:** `rg` and `fd` to search, `bat` to show files, `micro` as a simple editor
+- **modern tools:** `rg` and `fd` to search, `bat` to show files
 - **[mise](mise.md)** installs the tools, in exactly the version a project needs
 - **git, ready to use:** [prek](checks.md) hooks on every commit, and
   [betterleaks](checks.md#betterleaks) stops secrets before they reach git

@@ -4,7 +4,7 @@ The pages before show how to start: scripts, Ansible, k3s or RKE2. This page sho
 Until you get there, Ansible and k3s are the right tools. Each step on the way removes some of
 them.
 
-## The rules
+## The goals
 
 - **No Ansible, no Terraform.** Nobody configures servers. There is nothing to configure.
 - **Not much fiddling at the [root level](mise.md#three-levels).** The operating system of a
@@ -46,7 +46,7 @@ them.
 
 ## Why
 
-Every rule removes a kind of work that does not scale: a server that is special, a change
+Every goal removes a kind of work that does not scale: a server that is special, a change
 nobody can repeat, an update that waits for a maintenance window. What is left is git, pull
 requests and [CI](gitops.md#ci). Broken things are replaced, not repaired.
 

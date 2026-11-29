@@ -77,7 +77,7 @@ Do not add, and do not mention:
   yourself. Secrets: sops with an age key in `.env`, which must be in `.gitignore`.
 - **CI/CD and GitOps** share one page. Avoid vendor lock-in: CI calls your own scripts, which
   you can run locally.
-- **serious-infra.md** holds Thomas's rules (disposable nodes, weekly reboots, no forced
+- **serious-infra.md** holds Thomas's goals (disposable nodes, weekly reboots, no forced
   drain, pre-rendered YAML for Flux/Argo, no service mesh, VMs only via KubeVirt). Do not
   soften them.
 - **Bash strict mode** uses the full header from guettli/bash-strict-mode, with the emoji

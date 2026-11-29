@@ -8,13 +8,13 @@ changes his mind; then update this file in the same pull request.
 
 Datacenter ops colleagues who know only Windows. shellenv gets them to the command line, git,
 automation, CI/CD and GitOps, through WSL and VS Code. guettli/dotfiles is Thomas's own
-setup; shellenv is the fork for colleagues. Both manage `~/.bashrc` and
+setup; shellenv is the fork for colleagues. Both change `~/.bashrc` and manage
 `~/.config/git/config`, so only one may run on a machine.
 
 ## Docs style
 
 - English, short sentences, talk to "you". Lines wrapped at about 100 characters.
-- Link the upstream docs instead of copying them. Each page or tool section ends with
+- Link the upstream docs instead of copying them. Each content page or tool section ends with
   "See ... for more, or ask your favorite AI tool."
 - Plain text must be true **without** shellenv. Everything shellenv sets up goes into a
   `!!! shellenv "With shellenv"` box.
@@ -23,13 +23,14 @@ setup; shellenv is the fork for colleagues. Both manage `~/.bashrc` and
 - GitHub is the example host. "Git forge" is the umbrella term.
 - Page order (mkdocs.yml nav): Start, VS Code, Setup, then the basics. Prev/next links are
   also at the top of each page (`overrides/main.html`).
-- Check with `NO_MKDOCS_2_WARNING=1 uvx --from mkdocs-material mkdocs build --strict`.
+- Check with `NO_MKDOCS_2_WARNING=1 uvx --from mkdocs-material==9.8.2 mkdocs build --strict`
+  (the version in `.github/workflows/pages.yml`).
 
 ## Out of scope
 
 Do not add, and do not mention:
 
-- zsh (bash only), direnv (mise loads `.env`), lazygit (never mention it), PowerShell
+- zsh (bash only; saying that macOS starts zsh and shellenv sets up bash is fine), direnv (mise loads `.env`), lazygit (never mention it), PowerShell
 - zoxide, tealdeer (removed completely), a vim page ("pros use vi" is an outdated myth)
 - a proxy section, tmux in Linux basics, a "trusted certificates" row
 - language versions in the prompt
@@ -46,15 +47,19 @@ Do not add, and do not mention:
   one marked block at the **top** of `~/.bashrc` (at the end, non-interactive shells would
   miss `PATH`). A legacy managed `~/.bashrc` is migrated (`bashrc.go`).
 - **Login shells:** `apply` creates `~/.bash_profile` (also loads Homebrew) only if none of
-  `~/.bash_profile`, `~/.bash_login`, `~/.profile` exists. `install.sh` prints `chsh` with a
-  bash listed in `/etc/shells`.
+  `~/.bash_profile`, `~/.bash_login`, `~/.profile` exists. When the login shell is not bash,
+  `install.sh` prints `chsh -s <bash>` with a bash listed in `/etc/shells`.
 - **mise** has three levels, named Root, Home and Project, Root first. On servers, Root is
   often the only level.
 - **Git hooks:** a global `core.hooksPath` (`~/.config/git/hooks`).
   - pre-commit runs betterleaks in every repo, then prek if the repo has a config, otherwise
     the repo's own `.git/hooks/pre-commit`.
-  - Every other hook is a passthrough to the repo's own hook. Those files are `NoAdopt`: a
-    user's own global hook stops `apply` instead of being replaced.
+  - prepare-commit-msg shows the commit email, then runs the repo's own hook.
+  - Every other client-side hook (and pre-receive, update, post-receive, post-update) is a
+    passthrough to the repo's own hook. Those files are `NoAdopt`: a user's own global hook
+    stops `apply` instead of being replaced.
+  - `~/.config/git/config` is `NoAdopt` too: git may have written the user's `--global`
+    settings there, so `apply` stops and asks to move them to `~/.gitconfig`.
   - prek runs automatically (`prek install` refuses with a global hooksPath). This is
     documented together with `--no-verify`.
 - **Git config:** `main` as default branch, `push.autoSetupRemote = true`, meld as
@@ -75,12 +80,13 @@ Do not add, and do not mention:
 
 ## Workflow
 
-1. Work on a branch, open a pull request.
+1. Work on a branch. Before pushing: `gofmt -l .` is empty, `go test ./...` passes, and for
+   docs changes the strict mkdocs build passes. Then open a pull request.
 2. A subagent (or a second agent) reviews the diff before every merge. Fix what it finds.
    The reviews keep catching real bugs.
 3. CI must be green. Check the exit code of `gh pr checks`; a pipe like
    `gh pr checks N | cut ...` hides a failure. A failed `apt-get` in the Ubuntu container is
    usually a network problem on the runner: rerun the job.
-4. Squash-merge to main. Every merge that changes the program is released automatically as
-   the next patch version; docs-only changes produce no release. Thomas tags minor versions
-   himself.
+4. Squash-merge to main. Every merge to main that passed CI and changes the program is
+   released as the next patch version; docs, tests and CI-only changes are not. Thomas pushes
+   `v*` tags for minor or major versions himself; agents never push tags.

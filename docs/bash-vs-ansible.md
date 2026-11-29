@@ -54,7 +54,7 @@ Start with bash for a quick job. When it grows past one screen, runs on more tha
 machines, or must be safe to run again, move it to Ansible.
 
 Ansible is for Linux machines that you manage yourself. The final goal is Kubernetes, where
-[Cluster API](gitops.md#cluster-api) manages the machines and you need Ansible less and less.
+[Cluster API](kubernetes.md#cluster-api) manages the machines and you need Ansible less and less.
 
 Install Ansible with [mise](mise.md), in the project that uses it:
 

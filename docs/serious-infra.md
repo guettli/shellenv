@@ -1,9 +1,5 @@
 # Serious infrastructure
 
-The pages before show how to start: scripts, Ansible, k3s or RKE2. This page shows the target.
-Until you get there, Ansible and k3s are the right tools. Each step on the way removes some of
-them.
-
 ## The goals
 
 - **No Ansible, no Terraform.** Nobody configures servers. There is nothing to configure.

@@ -89,7 +89,7 @@ See the [Flux docs](https://fluxcd.io/flux/) and the
 ## Kubernetes, even on a single machine { #kubernetes }
 
 Do you run services in containers? Use Kubernetes, even if you have only one machine. It is
-much better than Docker or Podman with a few scripts around them:
+much better than Docker or Podman:
 
 - **You describe the state, Kubernetes keeps it.** YAML files say what should run. That is
   exactly what GitOps needs: Flux or Argo CD apply them from the repository.

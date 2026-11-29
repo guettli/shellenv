@@ -100,9 +100,7 @@ much better than Docker or Podman:
   packages.
 
 For a single machine, use [k3s](https://k3s.io/): one small binary, a complete Kubernetes,
-ready for production. Install it on the server with Ansible, not by hand
-([look, don't touch](ssh.md#look-dont-touch)), for example with
-[k3s-ansible](https://github.com/k3s-io/k3s-ansible).
+ready for production.
 
 On your machine:
 

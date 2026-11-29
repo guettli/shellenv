@@ -114,8 +114,8 @@ In VS Code, `code -d a b` compares two files, see [VS Code](vscode.md#code-comma
 
 ## The git part of the prompt { #prompt }
 
-In a git repository, the [prompt](prompt.md) shows the state of your files in brackets:
-`[m untracked]`. What the signs mean:
+In a git repository, the [Starship prompt](prompt.md) that shellenv sets up shows the state of
+your files in brackets: `[m untracked]`. What the signs mean:
 
 | Sign | Meaning |
 | --- | --- |
@@ -129,9 +129,7 @@ In a git repository, the [prompt](prompt.md) shows the state of your files in br
 | `conflicted` | A merge conflict. Fix the files, then `git add` them |
 | `stashes` | You have stashed changes (`git stash list`) |
 
-Signs combine: `[m+ untracked]` means modified, staged and new files.
-
-!!! shellenv "With shellenv"
-    This is how shellenv's Starship prompt shows it. A plain bash prompt shows no git state.
+Signs combine: `[m+ untracked]` means modified, staged and new files. A plain bash prompt shows
+no git state.
 
 See the [Pro Git book](https://git-scm.com/book/en/v2) for more, or ask your favorite AI tool.

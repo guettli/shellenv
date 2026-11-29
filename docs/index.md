@@ -5,19 +5,18 @@
 shellenv has two parts:
 
 - **The tool** sets up a shell environment in your home directory (`$HOME`): bash, a prompt and
-  pinned command line tools. One command, no root.
+  pinned command line tools.
 - **The docs** introduce the tools for modern, git-based automation, page by page, briefly.
   Each page links to the upstream docs for the details.
 
 This setup helps you with:
 
-- **DevOps:** automate servers and clusters from the command line, instead of clicking
-- **[GitOps](gitops.md#gitops):** the desired state is in git, a pull
-  request changes it, [CI](gitops.md#ci) checks it
-- **Linux scripting:** [Bash scripts](bash-vs-ansible.md) that stop at the first error, and
-  Ansible for many servers
-- **Software development:** [git](git.md), [pinned tools](mise.md), [checks](prek.md) on
-  every commit
+- **[GitOps](gitops.md#gitops):** the desired state is in git, a pull request changes it,
+  [CI](gitops.md#ci) checks it, and [CD](gitops.md#cd) rolls it out after the merge
+- **Linux scripting:** Bash scripts in [Bash strict mode](bash-vs-ansible.md#bash): they stop
+  at the first error
+- **Software development:** [git](git.md), pinned tools with [mise](mise.md), checks on every
+  commit with [prek](prek.md)
 - **Vibe coding:** [AI agents](ai.md) work in the same shell, with the same tools and checks
 
 ## What you get

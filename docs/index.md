@@ -13,8 +13,8 @@ This setup helps you with:
 
 - **[GitOps](gitops.md#gitops):** the desired state is in git, a pull request changes it,
   [CI](gitops.md#ci) checks it, and [CD](gitops.md#cd) rolls it out after the merge
-- **Linux scripting:** [Bash scripts](bash-vs-ansible.md) that stop at the first error, and
-  Ansible for many servers
+- **Linux scripting:** Bash scripts in [Bash strict mode](bash-vs-ansible.md#bash): they stop
+  at the first error
 - **Software development:** [git](git.md), [pinned tools](mise.md), [checks](prek.md) on
   every commit
 - **Vibe coding:** [AI agents](ai.md) work in the same shell, with the same tools and checks

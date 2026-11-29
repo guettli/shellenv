@@ -25,9 +25,9 @@
   *uptime* (time since the last reboot) of more than 8 days means something is wrong.
 - **No shared network storage between the nodes.** Cloud-native applications are *stateless*:
   a pod keeps no data of its own, so it can be deleted and started on another node. It needs
-  no *persistent volume* (PV, PVC), a disk that Kubernetes attaches to a pod. The state lives
-  in object storage (S3), databases, key-value stores (like Redis) and message brokers (like
-  Kafka).
+  no *persistent volume* (PV): a disk for a pod, requested with a PersistentVolumeClaim (PVC).
+  The state lives in object storage (S3), databases, key-value stores (like Redis) and message
+  brokers (like Kafka).
 - **Stateful services use fast local storage.** Object storage, databases, key-value stores and
   message brokers keep their data on the local disks of their nodes. They replicate it on their
   own: the service copies its data to other nodes, for example PostgreSQL with

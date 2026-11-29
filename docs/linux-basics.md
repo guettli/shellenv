@@ -3,6 +3,10 @@
 The shell is a program that runs your commands. On most Linux systems, it is **bash**. Type a
 command, press Enter, read the output.
 
+New to the command line? Work through Ubuntu's tutorial
+[The Linux command line for beginners](https://documentation.ubuntu.com/desktop/en/latest/tutorial/the-linux-command-line-for-beginners/).
+This page is the short version.
+
 !!! shellenv "With shellenv"
     Plain text on these pages is true without shellenv. Boxes like this one show what shellenv
     sets up for you.
@@ -146,6 +150,8 @@ man tar         # the full manual. q quits.
 tar --help      # most commands print their options
 ```
 
+To understand a long command, paste it into [explainshell.com](https://explainshell.com/).
+
 !!! tip "Ask AI"
     AI tools know the Linux basics very well. Ask them: "What does `tar -xzf` do?", "Why does
     this command fail?", "Write a script that finds all log files older than 30 days." Read the
@@ -156,4 +162,6 @@ tar --help      # most commands print their options
 
 More small helpers: [Additional tools](additional-tools.md).
 
-See the linked pages for more, or ask your favorite AI tool.
+See the free book [The Linux Command Line](https://linuxcommand.org/tlcl.php) and MIT's
+[The Missing Semester of Your CS Education](https://missing.csail.mit.edu/) (for developers) for
+more, or ask your favorite AI tool.

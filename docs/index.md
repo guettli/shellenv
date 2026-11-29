@@ -15,8 +15,8 @@ This setup helps you with:
   [CI](gitops.md#ci) checks it, and [CD](gitops.md#cd) rolls it out after the merge
 - **Linux scripting:** Bash scripts in [Bash strict mode](bash-vs-ansible.md#bash): they stop
   at the first error
-- **Software development:** [git](git.md), [pinned tools](mise.md), [checks](prek.md) on
-  every commit
+- **Software development:** [git](git.md), pinned tools with [mise](mise.md), checks on every
+  commit with [prek](prek.md)
 - **Vibe coding:** [AI agents](ai.md) work in the same shell, with the same tools and checks
 
 ## What you get

@@ -102,7 +102,7 @@ code roles/ntp          # open only a subdirectory: search and replace stay insi
 
 ## Other editors { #other-editors }
 
-Other editors are great, too. Every well-known editor has plugins for the tools on these pages:
+Other editors are great, too. Every well-known editor has plugins for the tools in these docs:
 bash, YAML, Ansible and Kubernetes. If you are unsure, use VS Code.
 
 See the [VS Code docs](https://code.visualstudio.com/docs) and Thomas's

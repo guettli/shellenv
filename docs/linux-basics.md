@@ -123,7 +123,7 @@ fd -HI env                 # include hidden and ignored files, like .env
 ```
 
 !!! shellenv "With shellenv"
-    shellenv installs `rg` and `fd`. `rg` also searches hidden files (but not `.git`), and
+    `rg` and `fd` come with shellenv. `rg` also searches hidden files (but not `.git`), and
     prints `file:line:column`, so you can [Ctrl-click](vscode.md#terminal) the result in
     VS Code.
 

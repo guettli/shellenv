@@ -68,7 +68,7 @@ The global hooks are in `~/.config/git/hooks`. On every commit they run
 `prek.toml` or `.pre-commit-config.yaml`. Without such a config, the repository's own
 `.git/hooks/pre-commit` runs instead, if there is one. The other hooks (`commit-msg`,
 `pre-push`, `post-checkout`, `post-receive`, ...) run the repository's own hook in
-`.git/hooks`. Without one, the git-lfs hooks run git-lfs, if it is installed.
+`.git/hooks`.
 
 ## Source
 

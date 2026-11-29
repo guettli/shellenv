@@ -270,8 +270,8 @@ func managedConfigs(homeDir string) []Config {
 			Destination: filepath.Join(homeDir, ".config", "git", "hooks", name),
 			Mode:        0755,
 			CacheKey:    "templates/git/hooks/" + name,
-			// A global hook of the user's own (git lfs install, Gerrit):
-			// stop instead of replacing it silently.
+			// A global hook of the user's own: stop instead of replacing
+			// it silently.
 			NoAdopt: true,
 		})
 	}

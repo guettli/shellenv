@@ -110,7 +110,7 @@ func adoptHint(c Config) string {
 		return "~/.gitconfig"
 	}
 	if c.CacheKey != "" {
-		return "the repository's .git/hooks (shellenv's hook runs it there; git-lfs works without it)"
+		return "the repository's .git/hooks (shellenv's hook runs it there)"
 	}
 	return "the shellenv templates"
 }

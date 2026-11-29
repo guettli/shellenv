@@ -4,6 +4,8 @@ Use [VS Code](https://code.visualstudio.com/). It is free, it runs on Linux, mac
 and most AI tools work in it. You edit files, run commands, and review git changes in one
 window.
 
+Other editors are great, too. If you are unsure, use VS Code.
+
 !!! note "Do real pros use vi?"
     Some do, and that is fine. But "pros use vi" is an outdated myth. Good engineers use the
     tool that makes them fast, and for most people that is a modern editor.

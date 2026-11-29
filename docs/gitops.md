@@ -8,7 +8,7 @@ change reaches production.
 
 CI runs the checks again on a server, for every push and every pull
 request. It catches what the local hooks missed: a commit with `--no-verify`, an edit in the
-GitHub web UI, a colleague without shellenv.
+GitHub web UI, a colleague without prek installed.
 
 On GitHub, this is [GitHub Actions](https://docs.github.com/en/actions). A workflow is a YAML
 file in `.github/workflows/`:

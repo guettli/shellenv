@@ -6,7 +6,7 @@ Do you run services in containers? Use Kubernetes, even if you have only one mac
 much better than Docker or Podman:
 
 - **You describe the state, Kubernetes keeps it.** YAML files say what should run. That is
-  exactly what GitOps needs: Flux or Argo CD apply them from the repository.
+  exactly what [GitOps](gitops.md#gitops) needs: Flux or Argo CD apply them from the repository.
 - **It heals itself.** A crashed container is restarted, a failed health check takes it out of
   traffic, an update rolls out without downtime.
 - **One way for everything.** The same `kubectl`, the same manifests and Helm charts work on

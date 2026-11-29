@@ -30,7 +30,8 @@ setup; shellenv is the fork for colleagues. Both change `~/.bashrc` and manage
 
 Do not add, and do not mention:
 
-- zsh (bash only; saying that macOS starts zsh and shellenv sets up bash is fine), direnv (mise loads `.env`), lazygit (never mention it), PowerShell
+- zsh (bash only; saying that macOS starts zsh and shellenv sets up bash is fine)
+- direnv (mise loads `.env`), lazygit (never mention it), PowerShell
 - zoxide, tealdeer (removed completely), a vim page ("pros use vi" is an outdated myth)
 - a proxy section, tmux in Linux basics, a "trusted certificates" row
 - language versions in the prompt

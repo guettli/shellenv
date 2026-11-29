@@ -66,7 +66,7 @@ CD rolls out what is merged, automatically:
 
 - **Servers:** CI runs `ansible-playbook` after the merge. Then CI has SSH access to your
   servers: protect it like production.
-- **Kubernetes:** [Flux](https://fluxcd.io/) or [Argo CD](https://argo-cd.readthedocs.io/) run
+- **[Kubernetes](kubernetes.md):** [Flux](https://fluxcd.io/) or [Argo CD](https://argo-cd.readthedocs.io/) run
   in the cluster, watch the repository and apply every change. They *pull* from git.
 
 ## GitOps: git decides what runs { #gitops }

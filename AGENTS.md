@@ -75,7 +75,8 @@ Do not add, and do not mention:
 - **Infrastructure:** the goal is Kubernetes: k3s for a single machine, RKE2 with Cilium for
   real clusters, Cluster API in the long run. Ansible only for Linux machines you manage
   yourself. Secrets: sops with an age key in `.env`, which must be in `.gitignore`.
-- **CI/CD and GitOps** share one page. Avoid vendor lock-in: CI calls your own scripts, which
+- **CI/CD and GitOps** share one page (with sops). Kubernetes (k3s, RKE2, Cluster API) has its
+  own page after "Bash or Ansible?". Avoid vendor lock-in: CI calls your own scripts, which
   you can run locally.
 - **serious-infra.md** holds Thomas's goals (disposable nodes, weekly reboots, no forced
   drain, pre-rendered YAML for Flux/Argo, no service mesh, VMs only via KubeVirt). Do not

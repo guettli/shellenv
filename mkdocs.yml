@@ -22,6 +22,7 @@ nav:
   - prek: prek.md
   - CI/CD and GitOps: gitops.md
   - Bash or Ansible?: bash-vs-ansible.md
+  - Kubernetes: kubernetes.md
   - Serious infrastructure: serious-infra.md
   - Working with AI: ai.md
   - Reference: reference.md

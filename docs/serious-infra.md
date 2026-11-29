@@ -23,10 +23,16 @@
 - **Servers are rebooted every week.** A tool does it, one node after the other, for example
   [kured](https://kured.dev/). Or Cluster API replaces the nodes with fresh ones. A node with an
   *uptime* (time since the last reboot) of more than 8 days means something is wrong.
-- **Stateful workloads use local storage.** A stateful workload keeps data, like a database. It
-  does the replication at the application level: the database copies itself to other nodes,
-  for example PostgreSQL with [CloudNativePG](https://cloudnative-pg.io/). When a node goes
-  away, the other copies still have the data. No shared network storage between the nodes.
+- **No shared network storage between the nodes.** Cloud-native applications are *stateless*:
+  a pod keeps no data of its own, so it can be deleted and started on another node. It needs
+  no *persistent volume* (PV): a disk for a pod, requested with a PersistentVolumeClaim (PVC).
+  The state lives in object storage (S3), databases, key-value stores (like Redis) and message
+  brokers (like Kafka).
+- **Stateful services use fast local storage.** Object storage, databases, key-value stores and
+  message brokers keep their data on the local disks of their nodes. They replicate it on their
+  own: the service copies its data to other nodes, for example PostgreSQL with
+  [CloudNativePG](https://cloudnative-pg.io/). When a node goes away, the other copies still
+  have the data.
 - **No workload in VMs.** If a legacy workload really needs a VM, [KubeVirt](https://kubevirt.io/)
   runs it, managed by Kubernetes like a pod.
 - **GitOps applies plain YAML.** [Flux](https://fluxcd.io/) or

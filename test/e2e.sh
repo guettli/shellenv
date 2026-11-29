@@ -22,7 +22,7 @@ test "$(grep -c '>>> shellenv >>>' "$rc")" = 1
 test -f "$HOME/.config/shellenv/bashrc"
 
 # The new interactive shell has the tools.
-tools="starship atuin fzf bat micro rg fd prek betterleaks gh"
+tools="starship atuin fzf micro rg fd prek betterleaks gh"
 bash -ic "command -v $tools && alias ll" </dev/null
 
 # A second apply changes nothing.

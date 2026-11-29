@@ -33,7 +33,7 @@
       groupName: null,
     },
     {
-      // Same for 0.x tools (fzf, bat, prek), where a
+      // Same for 0.x tools (fzf, prek), where a
       // minor release is the breaking one.
       matchManagers: ["mise"],
       matchCurrentValue: "/^0\\./",

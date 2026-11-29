@@ -105,6 +105,10 @@ func runMise(command string) error {
 // more, so the weekly Renovate bumps don't pile up. `mise prune` keeps every
 // version a tracked config (a project's mise.toml) still asks for. Failures
 // only cost disk space, so they are reported, not fatal.
+// retiredMiseTools were in the base set once. prune removes their old
+// installs, too; mise keeps versions a project or `mise use -g` still asks for.
+var retiredMiseTools = []string{"zoxide", "tealdeer", "bat"}
+
 func pruneOldVersions() {
 	tools, err := baseMiseTools()
 	if err != nil {
@@ -114,6 +118,7 @@ func pruneOldVersions() {
 	for _, t := range tools {
 		args = append(args, t.Name)
 	}
+	args = append(args, retiredMiseTools...)
 	cmd := exec.Command("mise", args...)
 	if home, err := os.UserHomeDir(); err == nil {
 		cmd.Dir = home

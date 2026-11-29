@@ -66,14 +66,16 @@ if [[ $- == *i* ]]; then
             atuin-bind -m vi-insert '\C-r' atuin-search-viins
         fi
 
-        # Previews for `**<TAB>` completion: directories for cd, else files.
+        # Previews for `**<TAB>` completion: directories and the start of
+        # text files. No preview for names that are not files.
         _fzf_comprun() {
             local command=$1
             shift
 
             case "$command" in
                 cd) fzf --preview 'ls -la {}' "$@" ;;
-                *) fzf --preview 'bat -n --color=always {}' "$@" ;;
+                export | unset | unalias | ssh) fzf "$@" ;;
+                *) fzf --preview 'if [ -d {} ]; then ls -la {}; elif grep -Iq . {} 2>/dev/null; then head -n 100 {}; else echo "(binary or empty file)"; fi' "$@" ;;
             esac
         }
     fi

@@ -12,7 +12,6 @@ History and navigation
 
 Files and text
   ll              List files with details (also: la, ls)
-  bat <file>      Show a file with syntax highlighting and line numbers
   rg <text>       Search for text in all files below this directory (ripgrep)
   fd <name>       Find files by name
   micro <file>    Simple editor: Ctrl-S saves, Ctrl-Q quits, Ctrl-C/Ctrl-V work

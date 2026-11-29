@@ -129,9 +129,7 @@ your files in brackets: `[m untracked]`. What the signs mean:
 | `conflicted` | A merge conflict. Fix the files, then `git add` them |
 | `stashes` | You have stashed changes (`git stash list`) |
 
-Signs combine: `[m+ untracked]` means modified, staged and new files.
-
-!!! shellenv "With shellenv"
-    This is how shellenv's Starship prompt shows it. A plain bash prompt shows no git state.
+Signs combine: `[m+ untracked]` means modified, staged and new files. A plain bash prompt shows
+no git state.
 
 See the [Pro Git book](https://git-scm.com/book/en/v2) for more, or ask your favorite AI tool.

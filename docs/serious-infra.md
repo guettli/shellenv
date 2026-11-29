@@ -46,7 +46,7 @@ them.
 
 ## Why
 
-Every rule removes a kind of work that does not scale: a server that is special, a change
+Every goal removes a kind of work that does not scale: a server that is special, a change
 nobody can repeat, an update that waits for a maintenance window. What is left is git, pull
 requests and [CI](gitops.md#ci). Broken things are replaced, not repaired.
 

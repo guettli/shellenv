@@ -77,7 +77,7 @@ what and why. No more changes via ssh, see [look, don't touch](ssh.md#look-dont-
 
 With Flux or Argo CD, CI only builds and checks. It does not run `kubectl apply`, and it has no
 credentials for the cluster. It may render YAML and commit it to the pull request branch, see
-[rendered manifests](serious-infra.md#the-rules). Protect `main`, so every change gets a review.
+[rendered manifests](serious-infra.md#the-goals). Protect `main`, so every change gets a review.
 Then a leaked CI token cannot change production.
 
 See the [Flux docs](https://fluxcd.io/flux/) and the

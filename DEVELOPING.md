@@ -5,6 +5,9 @@ This is about improving shellenv itself. To use shellenv, read the
 
 A small Go program embeds the files in [`templates/`](templates) with `go:embed`.
 
+AI agents: also read [AGENTS.md](AGENTS.md). It holds the decisions behind the docs and
+the code.
+
 ```bash
 git clone git@github.com:guettli/shellenv.git
 cd shellenv

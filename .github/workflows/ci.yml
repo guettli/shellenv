@@ -41,6 +41,8 @@ jobs:
       - name: Install system packages
         run: |
           if command -v apt-get >/dev/null; then
+            # The Ubuntu mirrors sometimes time out: retry each download.
+            echo 'Acquire::Retries "10"; Acquire::http::Timeout "30";' >/etc/apt/apt.conf.d/80retries
             apt-get update && apt-get install -y curl git tar gzip ca-certificates
           else
             dnf install -y curl git tar gzip findutils diffutils

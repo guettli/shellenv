@@ -16,6 +16,9 @@ setup; shellenv is the fork for colleagues. Both change `~/.bashrc` and manage
 - English, short sentences, talk to "you". Lines wrapped at about 100 characters.
 - Link the upstream docs instead of copying them. Each content page or tool section ends with
   "See ... for more, or ask your favorite AI tool."
+- Keep the basics pages short and link well-known introductions for the long version
+  (Linux basics: the Ubuntu command line tutorial, MIT's Missing Semester, The Linux Command
+  Line book).
 - Plain text must be true **without** shellenv. Everything shellenv sets up goes into a
   `!!! shellenv "With shellenv"` box.
 - Thomas's opinions are signed quotes, for example

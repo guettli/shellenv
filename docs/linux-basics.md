@@ -3,6 +3,10 @@
 The shell is a program that runs your commands. On most Linux systems, it is **bash**. Type a
 command, press Enter, read the output.
 
+New to the command line? Work through
+[The Linux command line for beginners](https://ubuntu.com/tutorials/command-line-for-beginners)
+(Ubuntu). This page is the short version.
+
 !!! shellenv "With shellenv"
     Plain text on these pages is true without shellenv. Boxes like this one show what shellenv
     sets up for you.
@@ -156,4 +160,7 @@ tar --help      # most commands print their options
 
 More small helpers: [Additional tools](additional-tools.md).
 
-See the linked pages for more, or ask your favorite AI tool.
+See [The Missing Semester of Your CS Education](https://missing.csail.mit.edu/) (MIT) and the
+free book [The Linux Command Line](https://linuxcommand.org/tlcl.php) for more. To understand a
+command, paste it into [explainshell.com](https://explainshell.com/), or ask your favorite AI
+tool.

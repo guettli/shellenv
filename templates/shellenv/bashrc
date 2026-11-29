@@ -73,7 +73,7 @@ if [[ $- == *i* ]]; then
 
             case "$command" in
                 cd) fzf --preview 'ls -la {}' "$@" ;;
-                *) fzf --preview 'bat -n --color=always {}' "$@" ;;
+                *) fzf --preview 'head -n 100 {}' "$@" ;;
             esac
         }
     fi

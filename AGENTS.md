@@ -32,7 +32,8 @@ Do not add, and do not mention:
 
 - zsh (bash only; saying that macOS starts zsh and shellenv sets up bash is fine)
 - direnv (mise loads `.env`), lazygit (never mention it), PowerShell
-- zoxide, tealdeer (removed completely), a vim page ("pros use vi" is an outdated myth)
+- zoxide, tealdeer, bat (removed completely; use `code file` to look at a file)
+- a vim page ("pros use vi" is an outdated myth)
 - a proxy section, tmux in Linux basics, a "trusted certificates" row
 - language versions in the prompt
 - an Ansible playbook example (the point is `--check`)

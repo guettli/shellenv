@@ -49,11 +49,10 @@ mv a.txt old/        # move or rename
 rm old/a.txt         # delete. There is no recycle bin.
 ```
 
-`code .` opens the whole directory in VS Code. For a quick edit inside the terminal, see
-[micro](additional-tools.md#micro).
+`code notes.txt` shows a file in VS Code, `code .` opens the whole directory. For a quick edit
+inside the terminal, see [micro](additional-tools.md#micro).
 
 !!! shellenv "With shellenv"
-    - `bat notes.txt` prints a file with colors and line numbers.
     - `toClipboard` and `fromClipboard` connect the shell with the clipboard (on WSL, the
       Windows clipboard): `rg -l TODO | toClipboard`, then paste the list into a mail or chat.
       On a Linux desktop they need `wl-clipboard` or `xclip`; `shellenv doctor` tells you.

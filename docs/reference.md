@@ -45,7 +45,6 @@ ones.
 | [Atuin](https://docs.atuin.sh/) | Ctrl-R: search your shell history. It stays on your machine unless you run `atuin login` |
 | [fzf](https://github.com/junegunn/fzf) | Fuzzy search: `**<Tab>` |
 | [micro](https://micro-editor.github.io/) | Simple terminal editor, the default `$EDITOR` (in VS Code's terminal: VS Code) |
-| [bat](https://github.com/sharkdp/bat) | `cat` with colors |
 | [ripgrep](https://github.com/BurntSushi/ripgrep) | `rg`: search text |
 | [fd](https://github.com/sharkdp/fd) | Find files |
 | [prek](https://prek.j178.dev/) | Runs the git hooks of a repository |

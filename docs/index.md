@@ -21,7 +21,7 @@ page by page, briefly. Each page links to the upstream docs for the details.
 - **Ctrl-R** searches every command you ever typed, powered by [Atuin](atuin.md)
 - **a prompt** that shows the git branch, your changes and the Kubernetes context, powered by
   [Starship](https://starship.rs/), see [The prompt](prompt.md)
-- **modern tools:** `rg` and `fd` to search, `bat` to show files
+- **modern tools:** `rg` and `fd` to search
 - **[mise](mise.md)** installs the tools, in exactly the version a project needs
 - **git, ready to use:** [prek](prek.md) hooks on every commit, and
   [betterleaks](prek.md#betterleaks) stops secrets before they reach git

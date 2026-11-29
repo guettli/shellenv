@@ -60,9 +60,6 @@ palette shows the right key next to each command.
 
 Good ones to start:
 
-- [Ansible](https://marketplace.visualstudio.com/items?itemName=redhat.ansible), includes YAML
-  support. For YAML files it knows the format, for example Kubernetes manifests: autocomplete
-  and docs on hover.
 - [ShellCheck](https://marketplace.visualstudio.com/items?itemName=timonwong.shellcheck) finds
   bugs in shell scripts while you type.
 - [shell-format](https://marketplace.visualstudio.com/items?itemName=foxundermoon.shell-format)

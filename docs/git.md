@@ -114,8 +114,8 @@ In VS Code, `code -d a b` compares two files, see [VS Code](vscode.md#code-comma
 
 ## The git part of the prompt { #prompt }
 
-In a git repository, the [prompt](prompt.md) shows the state of your files in brackets:
-`[m untracked]`. What the signs mean:
+In a git repository, the [Starship prompt](prompt.md) that shellenv sets up shows the state of
+your files in brackets: `[m untracked]`. What the signs mean:
 
 | Sign | Meaning |
 | --- | --- |

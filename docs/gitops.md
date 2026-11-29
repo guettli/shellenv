@@ -100,7 +100,8 @@ much better than Docker or Podman:
   packages.
 
 For a single machine, use [k3s](https://k3s.io/): one small binary, a complete Kubernetes,
-ready for production.
+ready for production. k3s runs on the server: see the
+[k3s quick start](https://docs.k3s.io/quick-start).
 
 On your machine:
 

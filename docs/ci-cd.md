@@ -36,6 +36,13 @@ prek run --all-files
 betterleaks dir . --redact --no-banner   # secrets in any file
 ```
 
+The first lines are *Bash strict mode*. Start every script with them.
+`set -Eeuo pipefail` stops the script at the first error, at an unset variable, and at a failed
+command in a pipe. When a command fails, the `trap` prints the line and exits with code 3. See
+[bash-strict-mode](https://github.com/guettli/bash-strict-mode) for why. Check your scripts
+with [shellcheck](https://www.shellcheck.net/).
+{ #bash-strict-mode }
+
 Make it executable once, git keeps that: `chmod +x scripts/check.sh`.
 
 !!! tip "Avoid vendor lock-in"
@@ -67,6 +74,3 @@ CD rolls out what is merged, automatically:
   servers: protect it like production.
 - **Kubernetes:** [Flux](https://fluxcd.io/) or [Argo CD](https://argo-cd.readthedocs.io/)
   run in the cluster, watch the repository and apply every change. They *pull* from git.
-
-See [boring-infra](https://guettli.github.io/boring-infra/) (GitOps, Kubernetes, secrets in
-git) for more, or ask your favorite AI tool.

@@ -74,11 +74,13 @@ Do not add, and do not mention:
 - **Removed tools** are cleaned up through `retiredConfigs` in `apply.go`.
 - **Infrastructure** (GitOps, Kubernetes, sops, the goals) lives in
   [guettli/boring-infra](https://github.com/guettli/boring-infra) since 2026-12-01, with its
-  own AGENTS.md. shellenv links to it. Ansible only for Linux machines you manage yourself.
+  own AGENTS.md. shellenv's `boring-infra.md` explains the basics and links there. There is
+  no Bash or Ansible page (removed 2026-12-01); Ansible only for Linux machines you manage
+  yourself.
 - **CI/CD** (`ci-cd.md`): avoid vendor lock-in: CI calls your own scripts, which you can run
   locally.
-- **Bash strict mode** uses the full header from guettli/bash-strict-mode, with the emoji
-  trap.
+- **Bash strict mode** (explained in `ci-cd.md#bash-strict-mode`) uses the full header from
+  guettli/bash-strict-mode, with the emoji trap.
 
 ## Workflow
 

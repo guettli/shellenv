@@ -75,8 +75,8 @@ free -h                           # free memory
     A change by hand is gone from memory next week. Nobody reviewed it, nobody can repeat it,
     and the next server does not get it.
 
-    The post-it becomes a [script or a playbook](bash-vs-ansible.md), and the playbook becomes
-    a pull request that [CI checks](ci-cd.md#ci) and [CD](ci-cd.md#cd) rolls out.
+    The post-it becomes a [script](ci-cd.md#bash-strict-mode) or a playbook, and that becomes a
+    pull request that [CI checks](ci-cd.md#ci) and [CD](ci-cd.md#cd) rolls out.
     Then the post-it goes in the bin.
 
 See the [OpenSSH manual](https://www.openssh.com/manual.html) for more, or ask your favorite AI

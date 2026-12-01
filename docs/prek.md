@@ -35,7 +35,7 @@ hooks = [
 ]
 ```
 
-The local betterleaks hook scans only staged changes, so [CI](gitops.md#ci) needs its own scan.
+The local betterleaks hook scans only staged changes, so [CI](ci-cd.md#ci) needs its own scan.
 
 `prek util list-builtins` lists the built-in hooks. Others come from git repositories, for
 example [ansible-lint](https://ansible.readthedocs.io/projects/lint/) or
@@ -82,6 +82,6 @@ betterleaks git .
 
 !!! note "In an emergency"
     `git commit --no-verify` skips the pre-commit and commit-msg hooks. Use it rarely.
-    [CI](gitops.md#ci) runs the checks again anyway.
+    [CI](ci-cd.md#ci) runs the checks again anyway.
 
 See [betterleaks.com](https://betterleaks.com) for more, or ask your favorite AI tool.

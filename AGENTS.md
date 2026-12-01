@@ -7,9 +7,9 @@ changes his mind; then update this file in the same pull request.
 ## Who it is for
 
 Datacenter ops colleagues who know only Windows. shellenv gets them to the command line, git,
-automation and CI/CD, through WSL and VS Code. guettli/dotfiles is Thomas's own
-setup; shellenv is the fork for colleagues. Both change `~/.bashrc` and manage
-`~/.config/git/config`, so only one may run on a machine.
+automation and CI/CD, through WSL and VS Code. guettli/dotfiles is Thomas's own setup;
+shellenv is the fork for colleagues. Both change `~/.bashrc` and manage `~/.config/git/config`,
+so only one may run on a machine.
 
 ## Docs style
 

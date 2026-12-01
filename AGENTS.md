@@ -7,9 +7,9 @@ changes his mind; then update this file in the same pull request.
 ## Who it is for
 
 Datacenter ops colleagues who know only Windows. shellenv gets them to the command line, git,
-automation, CI/CD and GitOps, through WSL and VS Code. guettli/dotfiles is Thomas's own
-setup; shellenv is the fork for colleagues. Both change `~/.bashrc` and manage
-`~/.config/git/config`, so only one may run on a machine.
+automation and CI/CD, through WSL and VS Code. guettli/dotfiles is Thomas's own setup;
+shellenv is the fork for colleagues. Both change `~/.bashrc` and manage `~/.config/git/config`,
+so only one may run on a machine.
 
 ## Docs style
 
@@ -40,7 +40,7 @@ Do not add, and do not mention:
 - a proxy section, tmux in Linux basics, a "trusted certificates" row
 - language versions in the prompt
 - an Ansible playbook example (the point is `--check`)
-- Terraform as an example (serious-infra.md says: no Terraform)
+- Terraform as an example
 - a git-lfs special case in the hooks (Thomas removed it)
 
 ## Decisions
@@ -72,15 +72,11 @@ Do not add, and do not mention:
 - **Editor:** `code --wait` in the VS Code terminal, otherwise micro, otherwise nano.
 - **tmux** is installed and has a section in `additional-tools.md`.
 - **Removed tools** are cleaned up through `retiredConfigs` in `apply.go`.
-- **Infrastructure:** the goal is Kubernetes: k3s for a single machine, RKE2 with Cilium for
-  real clusters, Cluster API in the long run. Ansible only for Linux machines you manage
-  yourself. Secrets: sops with an age key in `.env`, which must be in `.gitignore`.
-- **CI/CD and GitOps** share one page (with sops). Kubernetes (k3s, RKE2, Cluster API) has its
-  own page after "Bash or Ansible?". Avoid vendor lock-in: CI calls your own scripts, which
-  you can run locally.
-- **serious-infra.md** holds Thomas's goals (disposable nodes, weekly reboots, no forced
-  drain, pre-rendered YAML for Flux/Argo, no service mesh, VMs only via KubeVirt). Do not
-  soften them.
+- **Infrastructure** (GitOps, Kubernetes, sops, the goals) lives in
+  [guettli/boring-infra](https://github.com/guettli/boring-infra) since 2026-12-01, with its
+  own AGENTS.md. shellenv links to it. Ansible only for Linux machines you manage yourself.
+- **CI/CD** (`ci-cd.md`): avoid vendor lock-in: CI calls your own scripts, which you can run
+  locally.
 - **Bash strict mode** uses the full header from guettli/bash-strict-mode, with the emoji
   trap.
 

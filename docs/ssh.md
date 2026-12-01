@@ -76,7 +76,7 @@ free -h                           # free memory
     and the next server does not get it.
 
     The post-it becomes a [script or a playbook](bash-vs-ansible.md), and the playbook becomes
-    a pull request that [CI checks](gitops.md#ci) and [GitOps](gitops.md#gitops) rolls out.
+    a pull request that [CI checks](ci-cd.md#ci) and [CD](ci-cd.md#cd) rolls out.
     Then the post-it goes in the bin.
 
 See the [OpenSSH manual](https://www.openssh.com/manual.html) for more, or ask your favorite AI

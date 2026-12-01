@@ -72,7 +72,8 @@ favorite AI tool.
 CD rolls out what is merged, automatically:
 
 - **Servers:** CI runs `ansible-playbook` after the merge. Then CI has SSH access to your
-  servers: protect it like production.
+  servers: protect it like production. This is the legacy way. Try to move to Kubernetes and
+  [GitOps](boring-infra.md).
 - **Kubernetes:** [Flux](https://fluxcd.io/) or [Argo CD](https://argo-cd.readthedocs.io/)
   run in the cluster, watch the repository and apply every change. They *pull* from git.
 

@@ -28,9 +28,8 @@ On your machine, a level lower in the table wins: mise puts the home tools in fr
 root ones in `PATH`, and the project's tools in front of both.
 
 !!! shellenv "With shellenv"
-    shellenv installs its tools on the **Home** level, in your home directory (`$HOME`). They are
-    listed in `~/.config/mise/conf.d/shellenv.toml`. Your own `mise use -g` tools go to
-    `~/.config/mise/config.toml`.
+    shellenv installs its tools on the **Home** level, in `$HOME`. See [below](#tools-for-you)
+    for the files.
 
 Prefer the project level. Then a colleague, CI and an AI agent all get the same versions, and
 nobody has to ask "which version do you have?".

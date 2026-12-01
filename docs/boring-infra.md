@@ -16,7 +16,7 @@ describes the target, step by step:
 - **Applications are stateless.** The state lives in databases and object storage. They copy
   their data to other nodes on their own.
 - **Secrets are in git, encrypted.** [sops](https://getsops.io/) and
-  [age](https://age-encryption.org/) encrypt them, so CI and the cluster can read them.
+  [age](https://age-encryption.org/) encrypt them. The cluster decrypts them with its own key.
 
 You do not need all of it on day one. A script for your next [post-it](ssh.md#look-dont-touch)
 is a good first step. Each step removes some work by hand.

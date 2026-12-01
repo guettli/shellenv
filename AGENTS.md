@@ -55,7 +55,8 @@ Do not add, and do not mention:
 - **Login shells:** `apply` creates `~/.bash_profile` (also loads Homebrew) only if none of
   `~/.bash_profile`, `~/.bash_login`, `~/.profile` exists. When the login shell is not bash,
   `install.sh` prints `chsh -s <bash>` with a bash listed in `/etc/shells`.
-- **mise** has three levels, named Root, Home and Project, Root first. On servers, Root is
+- **mise** has three levels, named Root, Home and Project, Root first. shellenv installs its
+  tools on the Home level (said explicitly in `mise.md`). On servers, Root is
   often the only level.
 - **Git hooks:** a global `core.hooksPath` (`~/.config/git/hooks`).
   - pre-commit runs betterleaks in every repo, then prek if the repo has a config, otherwise

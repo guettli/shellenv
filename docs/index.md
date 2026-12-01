@@ -11,7 +11,7 @@ shellenv has two parts:
 
 This setup helps you with:
 
-- **[GitOps](https://guettli.github.io/boring-infra/gitops/):** the desired state is in git, a
+- **[GitOps](boring-infra.md):** the desired state is in git, a
   pull request changes it, [CI](ci-cd.md#ci) checks it, and [CD](ci-cd.md#cd) rolls it out
   after the merge
 - **Linux scripting:** Bash scripts in [Bash strict mode](ci-cd.md#bash-strict-mode): they stop

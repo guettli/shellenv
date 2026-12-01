@@ -11,7 +11,8 @@ describes the target, step by step:
   describe: it restarts crashed containers and rolls out updates without downtime. k3s for one
   machine, RKE2 for real clusters.
 - **Nodes are replaced, not repaired.** Servers are dumb nodes: created, rebooted every week,
-  deleted. Nothing on them needs to be kept.
+  deleted. [Cluster API](https://cluster-api.sigs.k8s.io/) does that, from YAML in git.
+  Nothing on the nodes needs to be kept.
 - **Applications are stateless.** The state lives in databases and object storage. They copy
   their data to other nodes on their own.
 - **Secrets are in git, encrypted.** [sops](https://getsops.io/) and

@@ -68,5 +68,5 @@ CD rolls out what is merged, automatically:
 - **Kubernetes:** [Flux](https://fluxcd.io/) or [Argo CD](https://argo-cd.readthedocs.io/)
   run in the cluster, watch the repository and apply every change. They *pull* from git.
 
-See [boring-infra](https://guettli.github.io/boring-infra/) for GitOps, Kubernetes and secrets
-in git, or ask your favorite AI tool.
+See [boring-infra](https://guettli.github.io/boring-infra/) (GitOps, Kubernetes, secrets in
+git) for more, or ask your favorite AI tool.

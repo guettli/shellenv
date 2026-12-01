@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -774,5 +775,47 @@ func TestBashProfile(t *testing.T) {
 	}
 	if _, err := os.Stat(p); !os.IsNotExist(err) {
 		t.Error("~/.bash_profile created although ~/.profile exists")
+	}
+}
+
+// TestMiseInstallRetries: a failed `mise install` is tried again, and the
+// error comes only after the last attempt.
+func TestMiseInstallRetries(t *testing.T) {
+	oldDelay := miseInstallRetryDelay
+	miseInstallRetryDelay = 0
+	t.Cleanup(func() { miseInstallRetryDelay = oldDelay })
+
+	for _, tc := range []struct {
+		name     string
+		failures int
+		wantErr  bool
+	}{
+		{"works at once", 0, false},
+		{"works on the third try", 2, false},
+		{"fails every time", 3, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Setenv("HOME", dir)
+			count := filepath.Join(dir, "count")
+			// A fake mise: counts its calls, fails the first `failures` ones.
+			script := fmt.Sprintf("#!/bin/sh\necho x >> %s\n[ \"$(wc -l < %s)\" -gt %d ] || exit 1\n", count, count, tc.failures)
+			mustWrite(t, filepath.Join(dir, "bin", "mise"), script)
+			if err := os.Chmod(filepath.Join(dir, "bin", "mise"), 0755); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("PATH", filepath.Join(dir, "bin")+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+			err := runMiseInstall()
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err = %v, want error: %v", err, tc.wantErr)
+			}
+			body, _ := os.ReadFile(count)
+			calls := strings.Count(string(body), "x")
+			want := min(tc.failures+1, miseInstallAttempts)
+			if calls != want {
+				t.Fatalf("mise was called %d times, want %d", calls, want)
+			}
+		})
 	}
 }

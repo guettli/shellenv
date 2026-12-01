@@ -85,20 +85,43 @@ func runMise(command string) error {
 	}
 	// command == "apply"
 	fmt.Println("📦 Installing mise tools...")
-	cmd := exec.Command("mise", "install")
-	// In the home directory: a project's mise.toml in the current directory
-	// is not part of the base set.
-	if home, err := os.UserHomeDir(); err == nil {
-		cmd.Dir = home
-	}
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("mise install failed: %w", err)
+	if err := runMiseInstall(); err != nil {
+		return err
 	}
 	fmt.Println("✅ mise tools installed!")
 	pruneOldVersions()
 	return nil
+}
+
+// miseInstallAttempts and miseInstallRetryDelay: GitHub's release download
+// CDN sometimes answers with a broken response, and the install fails its
+// checksum check (jdx/mise#16287). A second try almost always works, and mise
+// skips the tools that are already installed.
+var (
+	miseInstallAttempts   = 3
+	miseInstallRetryDelay = 5 * time.Second
+)
+
+func runMiseInstall() error {
+	var err error
+	for attempt := 1; attempt <= miseInstallAttempts; attempt++ {
+		if attempt > 1 {
+			fmt.Printf("🔁 mise install failed, trying again (%d of %d)...\n", attempt, miseInstallAttempts)
+			time.Sleep(miseInstallRetryDelay)
+		}
+		cmd := exec.Command("mise", "install")
+		// In the home directory: a project's mise.toml in the current directory
+		// is not part of the base set.
+		if home, herr := os.UserHomeDir(); herr == nil {
+			cmd.Dir = home
+		}
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		if err = cmd.Run(); err == nil {
+			return nil
+		}
+	}
+	return fmt.Errorf("mise install failed: %w", err)
 }
 
 // pruneOldVersions removes versions of the base tools which no config uses any

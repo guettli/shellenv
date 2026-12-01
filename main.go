@@ -85,6 +85,10 @@ func runMise(command string) error {
 	}
 	// command == "apply"
 	fmt.Println("📦 Installing mise tools...")
+	// This sometimes fails with "lockfile entry for <tool> ... locks https://github.com/...":
+	// GitHub's release CDN answers with status 618 (jwt:expired) and mise up to
+	// 2026.11.16 keeps that body as the download (jdx/mise#16284). Fixed in
+	// jdx/mise#16283, so a newer mise fixes it; no retry here on purpose.
 	cmd := exec.Command("mise", "install")
 	// In the home directory: a project's mise.toml in the current directory
 	// is not part of the base set.

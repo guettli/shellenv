@@ -21,6 +21,7 @@ so only one may run on a machine.
   Line book).
 - Plain text must be true **without** shellenv. Everything shellenv sets up goes into a
   `!!! shellenv "With shellenv"` box.
+- The start page says that the docs are Thomas's personal opinions (signed quote).
 - Thomas's opinions are signed quotes, for example
   `*Meld is my preferred diff tool. — Thomas, author of shellenv*`. Not "the best".
 - GitHub is the example host. "Git forge" is the umbrella term.

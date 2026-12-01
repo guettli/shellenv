@@ -2,6 +2,8 @@
 
 **A shell environment for Linux and WSL, for vibe-coding fun or boring automation. Tool and docs.**
 
+*These docs are my personal opinions. Take what helps you. — Thomas, author of shellenv*
+
 shellenv has two parts:
 
 - **The tool** sets up a shell environment in your home directory (`$HOME`): bash, a prompt and

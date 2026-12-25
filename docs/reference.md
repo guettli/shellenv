@@ -68,6 +68,24 @@ the `user.email` above it would win otherwise. If something ends up below it,
 Remove an org or the profile from the file, and the next `apply` removes its files.
 `shellenv uninstall` keeps the config file.
 
+## Coming from dotfiles?
+
+shellenv is the successor of [guettli/dotfiles](https://github.com/guettli/dotfiles). Install
+shellenv, then run `shellenv diff` to see what changes, and `shellenv apply` to do it. `apply`
+takes over your dotfiles setup:
+
+- `profile` and `[[orgs]]` of `~/.config/dotfiles/config.toml` go to
+  `~/.config/shellenv/config.toml`, if you don't have one yet.
+- `name` and `personal_email` go to `~/.gitconfig`, if it has no `user.name` and `user.email`.
+- `~/.bashrc` is yours again: your version from before dotfiles (or the default one), with the
+  shellenv block on top. Lines installers appended stay.
+- `~/.bashrc.local` and `~/.config/shell/local.sh` keep working: shellenv's bashrc loads them.
+- The files dotfiles wrote are removed. Files you edited stay, and `apply` says so.
+- The dotfiles program is removed, and `~/.config/dotfiles` goes to
+  `~/.local/state/shellenv/backup/`.
+
+shellenv sets up bash only. `shellenv doctor` tells you if something of dotfiles is left.
+
 ## Tools
 
 All tools are installed with [mise](mise.md), in pinned versions. `shellenv update` brings new

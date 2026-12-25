@@ -2,6 +2,8 @@
 # above).
 pathadd "$HOME/projects/git-tips/scripts"
 pathadd "$HOME/scripts"
+# `go install` puts programs here (dotfiles had it on PATH for everyone).
+pathadd "$HOME/go/bin"
 export PATH
 
 export K9S_FEATURE_GATE_NODE_SHELL=true

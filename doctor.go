@@ -60,6 +60,7 @@ func runDoctor(args []string) int {
 		d.ok("shellenv %s", current)
 	}
 	checkInstall(d, homeDir)
+	checkDotfiles(d, homeDir)
 
 	cfg, cfgErr := loadUserConfig(homeDir)
 	if cfgErr != nil {
@@ -93,6 +94,14 @@ func checkInstall(d *doctor, homeDir string) {
 	}
 	if installedWith(exe) == shellenvMiseToolGo {
 		d.hint(switchToReleaseHint, "mise builds shellenv with Go (%s). The prebuilt release installs faster and needs no Go; to switch:", shellenvMiseToolGo)
+	}
+}
+
+// checkDotfiles reports what is left of a guettli/dotfiles install: apply
+// takes it over.
+func checkDotfiles(d *doctor, homeDir string) {
+	if left := dotfilesLeftovers(homeDir); len(left) > 0 {
+		d.warn("shellenv apply", "dotfiles is still installed (%s). shellenv takes it over", strings.Join(left, ", "))
 	}
 }
 

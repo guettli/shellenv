@@ -51,8 +51,8 @@ func isLegacyBashrc(b []byte) bool {
 }
 
 // ensureBashrc makes sure ~/.bashrc loads shellenv's bashrc. A ~/.bashrc
-// written by an older shellenv is replaced by the user's original (from the
-// backup) or by the distribution's default.
+// written by an older shellenv or by dotfiles is replaced by the user's
+// original (from the backup) or by the distribution's default.
 func ensureBashrc(homeDir, cacheDir, command string) error {
 	rc := filepath.Join(homeDir, ".bashrc")
 	info, err := os.Lstat(rc)
@@ -79,7 +79,9 @@ func ensureBashrc(homeDir, cacheDir, command string) error {
 
 	switch {
 	case exists && isLegacyBashrc(current):
-		return migrateLegacyBashrc(rc, current, cacheDir, command)
+		return migrateLegacyBashrc(rc, current, legacyShellenvBashrc(rc, cacheDir), command)
+	case exists && isDotfilesBashrc(current):
+		return migrateLegacyBashrc(rc, current, dotfilesBashrc(homeDir, rc, cacheDir), command)
 	case halfBlock(current):
 		return fmt.Errorf("the shellenv block in %s is broken (one of the lines %q and %q is missing). Delete what is left of it, then run apply again", rc, bashrcBlockStart, bashrcBlockEnd)
 	case hasBashrcBlock(current):
@@ -101,13 +103,35 @@ func ensureBashrc(homeDir, cacheDir, command string) error {
 	return nil
 }
 
-func migrateLegacyBashrc(rc string, current []byte, cacheDir, command string) error {
-	legacy := Config{Source: legacyBashrcSource, Destination: rc}
-	cacheFile := cacheFileFor(legacy, cacheDir)
-	cached, _ := os.ReadFile(cacheFile)
+// oldBashrc is a ~/.bashrc which a program managed as a whole: an older
+// shellenv, or guettli/dotfiles.
+type oldBashrc struct {
+	by        string // "shellenv", "dotfiles"
+	cacheFile string // the version the program wrote last
+	original  string // the user's ~/.bashrc from before, in the program's backup
+	saveTo    string // where a file edited by hand is saved
+}
+
+func legacyShellenvBashrc(rc, cacheDir string) oldBashrc {
 	bak := backupPath(cacheDir, rc)
-	original, origErr := os.ReadFile(bak)
-	if origErr == nil && isLegacyBashrc(original) {
+	return oldBashrc{
+		by:        "shellenv",
+		cacheFile: cacheFileFor(Config{Source: legacyBashrcSource, Destination: rc}, cacheDir),
+		original:  bak,
+		saveTo:    bak,
+	}
+}
+
+// isManagedBashrc: a whole ~/.bashrc written by an older shellenv or by
+// dotfiles. Never the user's own original.
+func isManagedBashrc(b []byte) bool {
+	return isLegacyBashrc(b) || isDotfilesBashrc(b)
+}
+
+func migrateLegacyBashrc(rc string, current []byte, old oldBashrc, command string) error {
+	cached, _ := os.ReadFile(old.cacheFile)
+	original, origErr := os.ReadFile(old.original)
+	if origErr == nil && isManagedBashrc(original) {
 		origErr = os.ErrNotExist // a backup of an old managed file: not the user's
 	}
 
@@ -121,15 +145,15 @@ func migrateLegacyBashrc(rc string, current []byte, cacheDir, command string) er
 
 	if command != "apply" {
 		if origErr == nil {
-			fmt.Printf("➕ would give you back your own %s (from %s), with the shellenv block on top\n", rc, tildePath(bak))
+			fmt.Printf("➕ would give you back your own %s (from %s), with the shellenv block on top\n", rc, tildePath(old.original))
 		} else {
-			fmt.Printf("➕ would replace %s by the default bashrc, with the shellenv block on top\n", rc)
+			fmt.Printf("➕ would replace %s (written by %s) by the default bashrc, with the shellenv block on top\n", rc, old.by)
 		}
 		return nil
 	}
 
 	if edited {
-		saved := bak
+		saved := old.saveTo
 		if _, err := os.Lstat(saved); err == nil {
 			saved += "." + time.Now().Format("20060102-150405.000000000")
 		}
@@ -145,6 +169,8 @@ func migrateLegacyBashrc(rc string, current []byte, cacheDir, command string) er
 	if origErr == nil {
 		base = original
 	}
+	// The original may have the shellenv block already: only one.
+	base, _ = cutBlock(base)
 	if len(bytes.TrimSpace(tail)) > 0 {
 		base = append([]byte{}, base...)
 		if len(base) > 0 && base[len(base)-1] != '\n' {
@@ -156,15 +182,15 @@ func migrateLegacyBashrc(rc string, current []byte, cacheDir, command string) er
 		return err
 	}
 	if origErr == nil {
-		if err := os.Remove(bak); err != nil {
+		if err := os.Remove(old.original); err != nil {
 			return err
 		}
-		fmt.Printf("✅ %s is yours again: your old version is back, with the shellenv block on top\n", rc)
+		fmt.Printf("✅ %s is yours again: your version from before %s is back, with the shellenv block on top\n", rc, old.by)
 	} else {
 		fmt.Printf("✅ %s is yours now: the default bashrc, with the shellenv block on top\n", rc)
 	}
 	fmt.Println("   Your lines below the block win over shellenv's settings.")
-	if err := os.Remove(cacheFile); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(old.cacheFile); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	return nil

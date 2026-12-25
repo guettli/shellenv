@@ -38,7 +38,7 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go vet ./...
-      - run: go test -v -run "Windows|Junction|InstalledByMise|RunningProgram|InstallScriptLeftover|IsNewer|VerifyChecksum|ArchiveName|ExtractBinary|ReplaceProgram|Helper|VolumeDir|BackupPath|ToolInstalled|BashProfile|BashLoginFile|SamePath|TmuxConf|ShellPath" ./...
+      - run: go test -v -run "Windows|Junction|InstalledByMise|RunningProgram|InstallScriptLeftover|IsNewer|VerifyChecksum|ArchiveName|ExtractBinary|ReplaceProgram|Helper|VolumeDir|BackupPath|ToolInstalled|BashProfile|BashLoginFile|SamePath|TmuxConf|ShellPath|DotfilesDest|DotfilesProgram" ./...
       # doctor runs through on Windows and gives no Unix-only advice.
       - name: doctor
         shell: bash
@@ -102,6 +102,49 @@ jobs:
       - run: SHELLENV_BINARY=/tmp/shellenv sh test/e2e.sh
         env:
           E2E_CONFIG: ${{ matrix.config }}
+
+  e2e-dotfiles:
+    # A machine set up with guettli/dotfiles (profile guettli, an org):
+    # shellenv apply takes it over. DOTFILES_VERSION is the last dotfiles
+    # release before it switched to shellenv.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: ubuntu:24.04
+    env:
+      MISE_GITHUB_TOKEN: ${{ github.token }}
+      DOTFILES_VERSION: "0.1.32"
+    steps:
+      - name: Install system packages
+        run: |
+          echo 'Acquire::Retries "10"; Acquire::http::Timeout "30";' >/etc/apt/apt.conf.d/80retries
+          apt-get update && apt-get install -y curl git tar gzip ca-certificates
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go build -buildvcs=false -o /tmp/shellenv .
+      - run: SHELLENV_BINARY=/tmp/shellenv sh test/takeover.sh
+
+  e2e-dotfiles-macos:
+    # The same on a Mac, in a fresh home: dotfiles created a ~/.bash_profile.
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      MISE_GITHUB_TOKEN: ${{ github.token }}
+      DOTFILES_VERSION: "0.1.32"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go build -buildvcs=false -o "$RUNNER_TEMP/shellenv" .
+      - name: takeover in a fresh home
+        run: |
+          export HOME="$RUNNER_TEMP/home" PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/bash
+          mkdir -p "$HOME"
+          SHELLENV_BINARY="$RUNNER_TEMP/shellenv" sh test/takeover.sh
 
   e2e-windows:
     # Coworkers on native Windows: the README install in Git Bash and in

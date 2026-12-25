@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"runtime/debug"
 	"strings"
 
@@ -27,7 +28,7 @@ func getVersion() string {
 	return "dev"
 }
 
-const usage = `shellenv: a shell environment for Linux, macOS and WSL.
+const usage = `shellenv: a shell environment for Linux, macOS and Windows (WSL, Git Bash, MSYS2).
 
 Usage:
   shellenv diff       Show what apply would change
@@ -182,6 +183,10 @@ func runApplyOrDiff(command string, args []string) int {
 	}
 	fmt.Println("🎉 Apply complete!")
 	fmt.Println()
+	if home := wrongWindowsHome(homeDir); home != "" {
+		(&doctor{}).warn(windowsHomeFix(homeDir), "HOME is %s, but shellenv wrote to %s: your shell won't read the files", home, homeDir)
+		fmt.Println()
+	}
 	// E.g. Homebrew's installer tells bash users to create a ~/.bash_profile
 	// with only `brew shellenv`: then a new macOS Terminal has none of the
 	// setup, and shellenv isn't even on the PATH there to say so.
@@ -189,12 +194,9 @@ func runApplyOrDiff(command string, args []string) int {
 		warnBashLoginFile(&doctor{}, name)
 		fmt.Println()
 	}
-	// A new Mac starts zsh: the setup is for bash.
-	if login := loginShell(); login != "" && filepath.Base(login) != "bash" {
-		if bashPath := allowedBash(); bashPath != "" {
-			fmt.Printf("ℹ️  Your login shell is %s, but shellenv sets up bash. Make bash your login shell:\n", login)
-			fmt.Printf("     chsh -s %s\n\n", bashPath)
-		}
+	printLoginShellHint()
+	if windowsNativeShell() {
+		fmt.Printf("ℹ️  %s.\n\n", windowsNativeShellNote)
 	}
 	fmt.Println("Open a new terminal to use it. Then:")
 	fmt.Println("   shellenv tips     what the new shell can do")
@@ -203,6 +205,24 @@ func runApplyOrDiff(command string, args []string) int {
 		fmt.Printf("\n⬆️  shellenv %s is available (you have %s). Run: shellenv update\n", latest, getVersion())
 	}
 	return 0
+}
+
+// printLoginShellHint: a new Mac starts zsh, the setup is for bash. Windows
+// has no login shell (and no chsh): Git Bash and MSYS2 run bash.
+func printLoginShellHint() {
+	if runtime.GOOS == "windows" {
+		return
+	}
+	login := loginShell()
+	if login == "" || filepath.Base(login) == "bash" {
+		return
+	}
+	bashPath := allowedBash()
+	if bashPath == "" {
+		return
+	}
+	fmt.Printf("ℹ️  Your login shell is %s, but shellenv sets up bash. Make bash your login shell:\n", login)
+	fmt.Printf("     chsh -s %s\n\n", bashPath)
 }
 
 func cacheDirFor(homeDir string) string {
@@ -231,7 +251,7 @@ func managedConfigs(homeDir string) []Config {
 			// ~/.config/mise/config.toml via `mise use -g`, which shellenv
 			// never touches.
 			Source:      "templates/mise/shellenv.toml",
-			Destination: filepath.Join(homeDir, ".config", "mise", "conf.d", "shellenv.toml"),
+			Destination: miseConfigPath(homeDir),
 		},
 		{
 			Source:      shellenvBashrcSource,
@@ -245,10 +265,6 @@ func managedConfigs(homeDir string) []Config {
 		{
 			Source:      "templates/atuin/config.toml",
 			Destination: filepath.Join(homeDir, ".config", "atuin", "config.toml"),
-		},
-		{
-			Source:      "templates/tmux/tmux.conf",
-			Destination: filepath.Join(homeDir, ".tmux.conf"),
 		},
 		{
 			Source:      "templates/ripgrep/ripgreprc",
@@ -277,6 +293,11 @@ func managedConfigs(homeDir string) []Config {
 			Mode:        0755,
 		},
 	}
+	// No tmux on Windows (templates/mise/shellenv.toml installs it only on
+	// Linux and macOS), so no config for it either.
+	if runtime.GOOS != "windows" {
+		configs = append(configs, tmuxConfig(homeDir))
+	}
 	// The other client-side hooks only pass on to the repository's own hook.
 	for _, name := range passthroughHooks {
 		configs = append(configs, Config{
@@ -293,6 +314,13 @@ func managedConfigs(homeDir string) []Config {
 		configs[i].Data = data
 	}
 	return configs
+}
+
+func tmuxConfig(homeDir string) Config {
+	return Config{
+		Source:      "templates/tmux/tmux.conf",
+		Destination: filepath.Join(homeDir, ".tmux.conf"),
+	}
 }
 
 // tildePath shortens a path below the home directory to ~/...
@@ -327,12 +355,18 @@ func prompt(in *bufio.Reader, out io.Writer, question, def string) (string, erro
 // uninstall remove them, but only if they are unchanged since shellenv wrote
 // them (the cache still has that version). Their templates are gone.
 func retiredConfigs(homeDir string) []Config {
-	return []Config{
+	configs := []Config{
 		{
 			Source:      "templates/tealdeer/config.toml",
 			Destination: filepath.Join(homeDir, ".config", "tealdeer", "config.toml"),
 		},
 	}
+	if runtime.GOOS == "windows" {
+		// Versions before native Windows support wrote ~/.tmux.conf there
+		// too. Its template still exists (Linux, macOS).
+		configs = append(configs, tmuxConfig(homeDir))
+	}
+	return configs
 }
 
 func removeRetired(homeDir, cacheDir, command string) error {

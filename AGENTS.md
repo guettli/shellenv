@@ -5,8 +5,10 @@ that are not visible in the code. They are decided: do not reopen them. Thomas s
 changes his mind; then update this file in the same pull request.
 
 No Mac? Run commands on a real one (bash 3.2, a fresh HOME like a new Mac, Apple Silicon or
-Intel) with `test/macos.sh`, see "Testing on macOS" in DEVELOPING.md. Use it to reproduce bug
-reports and to check macOS changes before merging.
+Intel) with `test/macos.sh`, see "Testing on macOS" in DEVELOPING.md. No Windows? Run them on
+a real one (Git Bash, MSYS2 UCRT64, PowerShell) with `test/windows.sh`, see "Testing on
+Windows". Use them to reproduce bug reports and to check macOS and Windows changes before
+merging.
 
 ## Who it is for
 

@@ -210,20 +210,38 @@ func miseToolInstalled(tool miseTool) bool {
 	if err != nil {
 		return false
 	}
-	var entries []struct {
-		Version   string `json:"version"`
-		Installed bool   `json:"installed"`
-		Active    bool   `json:"active"`
-		Source    struct {
-			Path string `json:"path"`
-		} `json:"source"`
-	}
+	var entries []miseLsEntry
 	if err := json.Unmarshal(out, &entries); err != nil {
 		return false
 	}
-	ours := filepath.Join(home, ".config", "mise", "conf.d", "shellenv.toml")
+	return toolInstalled(entries, tool, miseConfigPath(home))
+}
+
+// miseConfigPath is shellenv's own mise config.
+func miseConfigPath(homeDir string) string {
+	return filepath.Join(homeDir, ".config", "mise", "conf.d", "shellenv.toml")
+}
+
+// miseLsEntry is one entry of `mise ls <tool> -J`.
+type miseLsEntry struct {
+	Version   string `json:"version"`
+	Installed bool   `json:"installed"`
+	Active    bool   `json:"active"`
+	Source    struct {
+		Path string `json:"path"`
+	} `json:"source"`
+}
+
+// isOurs reports whether path is ours, shellenv's mise config. On Windows
+// mise may write it with other slashes or case.
+func isOurs(path, ours string) bool {
+	return filepath.Clean(path) == ours || (runtime.GOOS == "windows" && samePath(path, ours))
+}
+
+// toolInstalled is miseToolInstalled for the parsed `mise ls` output.
+func toolInstalled(entries []miseLsEntry, tool miseTool, ours string) bool {
 	for _, e := range entries {
-		if e.Active && e.Source.Path != "" && e.Source.Path != ours {
+		if e.Active && e.Source.Path != "" && !isOurs(e.Source.Path, ours) {
 			return e.Installed
 		}
 	}
@@ -366,7 +384,8 @@ func processConfig(config Config, data any, cacheDir string, command string, for
 		fmt.Printf("   unchanged %s\n", config.Destination)
 		os.Remove(newFile)
 		// Repair the mode, for example a hook that lost its execute bit.
-		if info, err := os.Lstat(config.Destination); err == nil && config.Mode != 0 && info.Mode().IsRegular() && info.Mode().Perm() != mode.Perm() {
+		// Windows has no execute bit: git runs hooks by their #! line.
+		if info, err := os.Lstat(config.Destination); err == nil && runtime.GOOS != "windows" && config.Mode != 0 && info.Mode().IsRegular() && info.Mode().Perm() != mode.Perm() {
 			if err := os.Chmod(config.Destination, mode.Perm()); err != nil {
 				return fmt.Errorf("failed to set mode of %s: %w", config.Destination, err)
 			}
@@ -426,8 +445,19 @@ func backupRoot(cacheDir string) string {
 
 // backupPath is the backup location of the first version of path that
 // shellenv replaced (the one `shellenv uninstall` restores).
+//
+// The absolute path is mirrored below the backup directory. On Windows its
+// volume ("C:", `\\server\share`) becomes a plain directory ("C",
+// `server\share`): a colon inside a path is invalid there.
 func backupPath(cacheDir, path string) string {
-	return filepath.Join(backupRoot(cacheDir), path)
+	vol := filepath.VolumeName(path)
+	return filepath.Join(backupRoot(cacheDir), volumeDir(vol), path[len(vol):])
+}
+
+// volumeDir turns a Windows volume name into a relative directory name.
+// It is "" for the empty volume of Unix paths.
+func volumeDir(vol string) string {
+	return strings.Trim(strings.NewReplacer(":", "", "?", "").Replace(vol), `\/.`)
 }
 
 // backupFile moves path below the backup directory, mirroring its absolute

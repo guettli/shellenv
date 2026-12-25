@@ -1,5 +1,6 @@
 #!/bin/sh
-# Install shellenv: a shell environment for Linux, macOS and WSL.
+# Install shellenv: a shell environment for Linux, macOS and WSL. On native
+# Windows (Git Bash, MSYS2) mise installs it, see the README.
 #
 #   curl -fsSL https://raw.githubusercontent.com/guettli/shellenv/main/install.sh | sh
 #
@@ -7,6 +8,25 @@
 # (https://mise.jdx.dev) if missing, and runs `shellenv apply`. apply asks for
 # your name and email for git, if git does not know them yet.
 set -eu
+
+# Native Windows (Git Bash, MSYS2): mise installs shellenv there.
+windows_hint() {
+    cat >&2 <<'EOF2'
+❌ install.sh does not run on Windows. Install with winget and mise instead.
+In PowerShell:
+
+    winget install Git.Git
+    winget install jdx.mise
+
+Then open a new Git Bash from the Start menu and run:
+
+    mise use -g github:guettli/shellenv
+    mise exec -- shellenv apply
+
+MSYS2 instead of Git Bash? See https://github.com/guettli/shellenv#windows
+EOF2
+    exit 1
+}
 
 # Everything is in main, so a partly downloaded script does nothing.
 main() {
@@ -16,15 +36,16 @@ main() {
     say() { printf '%s\n' "$*"; }
     die() { printf '❌ %s\n' "$*" >&2; exit 1; }
 
-    for cmd in curl tar git; do
-        command -v "$cmd" >/dev/null 2>&1 || die "$cmd is needed. Install it first, for example: sudo apt-get install $cmd"
-    done
-
     os=$(uname -s | tr '[:upper:]' '[:lower:]')
     case "$os" in
     linux | darwin) ;;
+    mingw* | msys*) windows_hint ;;
     *) die "unsupported operating system: $os" ;;
     esac
+
+    for cmd in curl tar git; do
+        command -v "$cmd" >/dev/null 2>&1 || die "$cmd is needed. Install it first, for example: sudo apt-get install $cmd"
+    done
     arch=$(uname -m)
     case "$arch" in
     x86_64 | amd64) arch=amd64 ;;

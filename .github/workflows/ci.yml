@@ -28,8 +28,8 @@ jobs:
       - run: go test -race ./...
 
   test-windows:
-    # The full test suite assumes Unix paths and shells (native Windows comes
-    # later); run the tests that pass on Windows.
+    # The full test suite assumes Unix paths and shells; run the tests that
+    # pass on Windows, among them the Windows-specific ones.
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -38,7 +38,33 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go vet ./...
-      - run: go test -v -run "Windows|Junction|InstalledByMise|RunningProgram|InstallScriptLeftover|IsNewer|VerifyChecksum|ArchiveName|ExtractBinary|ReplaceProgram|Helper" ./...
+      - run: go test -v -run "Windows|Junction|InstalledByMise|RunningProgram|InstallScriptLeftover|IsNewer|VerifyChecksum|ArchiveName|ExtractBinary|ReplaceProgram|Helper|VolumeDir|BackupPath|ToolInstalled|BashProfile|BashLoginFile|SamePath|TmuxConf|ShellPath" ./...
+      # doctor runs through on Windows and gives no Unix-only advice.
+      - name: doctor
+        shell: bash
+        run: |
+          go build -o shellenv.exe .
+          # 0: no problems, 1: problems found; anything else is a crash.
+          code=0; ./shellenv.exe doctor >doctor.log 2>&1 || code=$?
+          cat doctor.log
+          test "$code" -le 1
+          grep -qE "problem\(s\)|Everything looks good" doctor.log
+          if grep -E "chsh|apt-get|dnf |brew |sudo|getent|mise\.run" doctor.log; then exit 1; fi
+          # Git Bash inherits the Windows PATH: no MSYS2 PATH advice.
+          if grep MSYS2_PATH_TYPE doctor.log; then exit 1; fi
+          # Git Bash sets MSYSTEM: no advice for PowerShell users.
+          if grep PowerShell doctor.log; then exit 1; fi
+          # A shell whose HOME is not the Windows home (MSYS2's default).
+          mkdir -p /tmp/otherhome
+          HOME=/tmp/otherhome ./shellenv.exe doctor >doctor2.log 2>&1 || true
+          cat doctor2.log
+          grep -q "but shellenv writes to" doctor2.log
+      - name: doctor in PowerShell
+        shell: pwsh
+        run: |
+          ./shellenv.exe doctor | Tee-Object -FilePath doctor3.log
+          if (-not (Select-String -Quiet -Path doctor3.log -Pattern "not PowerShell or cmd")) { exit 1 }
+          exit 0
 
   e2e:
     # Install on a fresh machine like a new coworker would.
@@ -69,6 +95,63 @@ jobs:
           cache: false
       - run: go build -buildvcs=false -o /tmp/shellenv .
       - run: SHELLENV_BINARY=/tmp/shellenv sh test/e2e.sh
+
+  e2e-windows:
+    # Coworkers on native Windows: the README install in Git Bash and in
+    # MSYS2 UCRT64, on a fresh windows-latest runner. install.sh does not run
+    # there: mise installs shellenv (this commit, built with Go).
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [git-bash, msys2]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      MISE_GITHUB_TOKEN: ${{ github.token }}
+      SHELLENV_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The latest mise on purpose, like `curl https://mise.run | sh` in the
+      # other e2e jobs: a new user gets the latest one too.
+      - name: Install mise.exe onto the Windows PATH (like winget does)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo jdx/mise --pattern '*-windows-x64.zip' --dir $env:RUNNER_TEMP
+          Expand-Archive (Get-ChildItem $env:RUNNER_TEMP\mise-*-windows-x64.zip | Select-Object -First 1) -DestinationPath C:\mise
+          "C:\mise\mise\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: e2e (Git Bash)
+        if: matrix.shell == 'git-bash'
+        shell: bash
+        run: sh test/e2e.sh
+      - if: matrix.shell == 'msys2'
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
+        with:
+          msystem: UCRT64
+          path-type: inherit
+          install: bash-completion
+      # This also installs go and shellenv with mise: the e2e in the next step
+      # reuses them, so only the Git Bash leg tests a fresh mise install.
+      - name: MSYS2 default HOME (/home/<user>), doctor reports it
+        if: matrix.shell == 'msys2'
+        shell: msys2 {0}
+        run: |
+          set -eux
+          mise use -g go "go:github.com/guettli/shellenv@$SHELLENV_REF"
+          mise exec -- shellenv doctor >doctor.log 2>&1 || true
+          cat doctor.log
+          grep -q "but shellenv writes to" doctor.log
+          grep -q "db_home: windows" doctor.log
+          # The fix doctor suggests; the next step is a new shell.
+          sed -i 's/^db_home:.*/db_home: windows/' /etc/nsswitch.conf
+      - name: e2e (MSYS2, HOME is the Windows home)
+        if: matrix.shell == 'msys2'
+        shell: msys2 {0}
+        run: |
+          set -eux
+          test "$(cygpath -w "$HOME")" = "$USERPROFILE"
+          sh test/e2e.sh
 
   e2e-macos:
     # Coworkers with a Mac: a fresh home on a real macOS (bash 3.2, BSD tools,

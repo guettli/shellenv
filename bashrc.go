@@ -249,13 +249,24 @@ func cutBlock(b []byte) ([]byte, bool) {
 	return append(append([]byte{}, b[:start]...), b[end:]...), true
 }
 
-// loginProfiles are the files a bash login shell reads (ssh, macOS Terminal).
-// bash reads only the first one that exists.
+// loginProfiles are the files a bash login shell reads (ssh, macOS Terminal,
+// Git Bash and MSYS2 terminals). bash reads only the first one that exists.
 var loginProfiles = []string{".bash_profile", ".bash_login", ".profile"}
 
 // bashProfile is the ~/.bash_profile shellenv creates when none of
 // loginProfiles exists: login shells then load ~/.bashrc, too.
-const bashProfile = "# Created by shellenv. Login shells (ssh, macOS Terminal) read this file,\n" +
+const bashProfile = "# Created by shellenv. Login shells (ssh, macOS Terminal, Git Bash and\n" +
+	"# MSYS2 terminals) read this file, not ~/.bashrc. Load ~/.bashrc, so they\n" +
+	"# get the same setup.\n" +
+	"# On macOS: Homebrew (it adds itself only to zsh's ~/.zprofile), and no\n" +
+	"# \"default shell is now zsh\" message.\n" +
+	"if [ -x /opt/homebrew/bin/brew ]; then eval \"$(/opt/homebrew/bin/brew shellenv)\"; fi\n" +
+	"export BASH_SILENCE_DEPRECATION_WARNING=1\n" +
+	"[ -f ~/.bashrc ] && . ~/.bashrc\n"
+
+// bashProfileV1 is the ~/.bash_profile of versions before native Windows
+// support. uninstall removes it, too.
+const bashProfileV1 = "# Created by shellenv. Login shells (ssh, macOS Terminal) read this file,\n" +
 	"# not ~/.bashrc. Load ~/.bashrc, so they get the same setup.\n" +
 	"# On macOS: Homebrew (it adds itself only to zsh's ~/.zprofile), and no\n" +
 	"# \"default shell is now zsh\" message.\n" +
@@ -290,7 +301,7 @@ func ensureBashProfile(homeDir, command string) error {
 func removeBashProfile(homeDir string) error {
 	path := filepath.Join(homeDir, ".bash_profile")
 	b, err := os.ReadFile(path)
-	if err != nil || string(b) != bashProfile {
+	if err != nil || (string(b) != bashProfile && string(b) != bashProfileV1) {
 		return nil
 	}
 	if err := os.Remove(path); err != nil {

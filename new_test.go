@@ -401,7 +401,7 @@ tmux = { version = "3.8", os = ["linux", "macos"] }
 	}
 }
 
-// The embedded template has no OS-specific tools: macOS gets the same set.
+// macOS gets the same tools as Linux (tmux is only left out on Windows).
 func TestBaseToolsMacOS(t *testing.T) {
 	data, err := templatesFS.ReadFile("templates/mise/shellenv.toml")
 	if err != nil {

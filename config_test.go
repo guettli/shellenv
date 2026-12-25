@@ -62,6 +62,8 @@ func TestParseUserConfigErrors(t *testing.T) {
 		{"[[orgs]]\nurl = \"github.com\"\nemail = \"a@b\"", "invalid org url"},
 		{"[[orgs]]\nurl = \"github.com/a*\"\nemail = \"a@b\"", "invalid org url"},
 		{"[[orgs]]\nurl = \"github.com/acme\"\nemail = \"nope\"", "invalid email"},
+		{"[[orgs]]\nurl = \"github.com/acme\"\nemail = \"a#b@c\"", "invalid email"},
+		{"[[orgs]]\nurl = \"github.com/acme\"\nemail = \"a@b\"\n[[orgs]]\nurl = \"gitlab.com/ACME\"\nemail = \"a@c\"", "same name"},
 		{"[[orgs]]\nurl = \"github.com/acme\"\nemail = \"a@b\"\n[[orgs]]\nurl = \"gitlab.com/acme\"\nemail = \"a@c\"", "same name"},
 		{`profile = `, "could not parse"},
 	} {
@@ -116,8 +118,14 @@ func TestGitconfigWithOrgs(t *testing.T) {
 	if got, _ := gitconfigWithOrgs([]byte(odd), nil); string(got) != odd {
 		t.Errorf("file without block changed: %q", got)
 	}
-	if _, err := gitconfigWithOrgs([]byte(user+orgsBlockStart+"\n"), orgs); err == nil {
-		t.Error("a broken block is no error")
+	for _, broken := range []string{
+		user + orgsBlockStart + "\n",
+		orgsBlockEnd + "\n" + user + orgsBlockStart + "\n",
+		string(with) + string(with),
+	} {
+		if _, err := gitconfigWithOrgs([]byte(broken), orgs); err == nil {
+			t.Errorf("a broken block is no error:\n%s", broken)
+		}
 	}
 }
 
@@ -155,6 +163,8 @@ func TestOrgEmailWithGit(t *testing.T) {
 		"ssh://git@github.com/acme/x":    "me@acme.example",
 		"https://github.com/acmeinc/x":   "me@example.com",
 		"git@github.com:other/acme.git":  "me@example.com",
+		"git@evilgithub.com:acme/x.git":  "me@example.com",
+		"github.com:acme/x.git":          "me@acme.example",
 		"https://gitlab.com/acme/x":      "me@example.com",
 		"git@github.com:acme/sub/x.git":  "me@acme.example",
 		"https://github.com/acme/sub/x/": "me@acme.example",

@@ -140,7 +140,8 @@ func orgsBlock(orgs []OrgConfig) string {
 	b.WriteString("# user.email, so it wins.\n")
 	for _, o := range orgs {
 		for _, pattern := range []string{
-			"*" + o.Host + ":" + o.Path + "/**",    // git@github.com:acme/repo
+			"*@" + o.Host + ":" + o.Path + "/**",   // git@github.com:acme/repo
+			o.Host + ":" + o.Path + "/**",          // github.com:acme/repo (host from ~/.ssh/config)
 			"*://" + o.Host + "/" + o.Path + "/**", // https://github.com/acme/repo
 			"*://*@" + o.Host + "/" + o.Path + "/**",
 		} {
@@ -154,7 +155,8 @@ func orgsBlock(orgs []OrgConfig) string {
 // gitconfigWithOrgs returns the ~/.gitconfig content with the orgs block at
 // the end (or without a block if there are no orgs).
 func gitconfigWithOrgs(current []byte, orgs []OrgConfig) ([]byte, error) {
-	if hasMarker(current, orgsBlockStart) != hasMarker(current, orgsBlockEnd) {
+	start, end := bytes.Index(current, []byte(orgsBlockStart)), bytes.Index(current, []byte(orgsBlockEnd))
+	if bytes.Count(current, []byte(orgsBlockStart)) > 1 || bytes.Count(current, []byte(orgsBlockEnd)) > 1 || (start < 0) != (end < 0) || end < start {
 		return nil, fmt.Errorf("the shellenv orgs block in ~/.gitconfig is broken (one of the lines %q and %q is missing). Delete what is left of it, then run apply again", orgsBlockStart, orgsBlockEnd)
 	}
 	base, hadBlock := cutMarked(current, orgsBlockStart, orgsBlockEnd)
@@ -189,6 +191,10 @@ func ensureOrgsBlock(path string, orgs []OrgConfig, command string) error {
 		want, err := gitconfigWithOrgs(b, orgs)
 		if err != nil || bytes.Equal(want, b) {
 			return err
+		}
+		if len(orgs) == 0 {
+			fmt.Printf("⚠️  ~/.gitconfig is a symlink. Remove the shellenv orgs block from it yourself\n")
+			return nil
 		}
 		fmt.Printf("⚠️  ~/.gitconfig is a symlink. Put this block at its end yourself:\n%s", orgsBlock(orgs))
 		return nil

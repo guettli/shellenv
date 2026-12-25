@@ -61,17 +61,20 @@ func runDoctor(args []string) int {
 	}
 	checkInstall(d, homeDir)
 
-	cfg, err := loadUserConfig(homeDir)
-	if err != nil {
-		d.warn("Fix "+tildePath(userConfigPath(homeDir))+", see https://guettli.github.io/shellenv/reference/#config-file", "%v", err)
+	cfg, cfgErr := loadUserConfig(homeDir)
+	if cfgErr != nil {
+		d.warn("Fix "+tildePath(userConfigPath(homeDir))+", see https://guettli.github.io/shellenv/reference/#config-file", "%v", cfgErr)
 	}
 
 	checkWindowsHome(d, homeDir)
 	checkShell(d)
 	checkMise(d, cfg.Profile)
-	checkManagedFiles(d, homeDir, cfg)
+	// With a broken config, apply stops: its advice would not help.
+	if cfgErr == nil {
+		checkManagedFiles(d, homeDir, cfg)
+	}
 	checkCompletions(d, homeDir)
-	checkGit(d, homeDir, cfg)
+	checkGit(d, homeDir, cfg, cfgErr == nil)
 	checkClipboard(d)
 
 	return finishDoctor(d)
@@ -388,7 +391,7 @@ func checkManagedFiles(d *doctor, homeDir string, cfg UserConfig) {
 	}
 }
 
-func checkGit(d *doctor, homeDir string, cfg UserConfig) {
+func checkGit(d *doctor, homeDir string, cfg UserConfig, cfgOK bool) {
 	if _, err := exec.LookPath("git"); err != nil {
 		d.warn(installHint("git"), "git is not installed")
 		return
@@ -408,7 +411,9 @@ func checkGit(d *doctor, homeDir string, cfg UserConfig) {
 	} else {
 		d.ok("git commits as %s <%s>", name, email)
 	}
-	checkOrgs(d, homeDir, cfg.Orgs)
+	if cfgOK {
+		checkOrgs(d, homeDir, cfg.Orgs)
+	}
 }
 
 // checkOrgs: the [[orgs]] of the config need the block at the end of

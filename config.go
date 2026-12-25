@@ -100,13 +100,14 @@ func parseUserConfig(data []byte, path string) (UserConfig, error) {
 		if !orgNameRe.MatchString(org.Name) || strings.ContainsAny(u, " \t\"*?[]\\") {
 			return UserConfig{}, fmt.Errorf("invalid org url %q in %s: use host/organization, for example github.com/your-company", org.URL, path)
 		}
-		if !strings.Contains(org.Email, "@") || strings.ContainsAny(org.Email, " \t\n\"") {
+		if !strings.Contains(org.Email, "@") || strings.ContainsAny(org.Email, " \t\r\n\"#;\\") {
 			return UserConfig{}, fmt.Errorf("invalid email %q for org %s in %s", org.Email, org.URL, path)
 		}
-		if other, dup := seen[org.Name]; dup {
+		// Case-insensitive: so are file names on Windows and macOS.
+		if other, dup := seen[strings.ToLower(org.Name)]; dup {
 			return UserConfig{}, fmt.Errorf("orgs %s and %s in %s end in the same name %q: shellenv can't tell their files apart", other, org.URL, path, org.Name)
 		}
-		seen[org.Name] = org.URL
+		seen[strings.ToLower(org.Name)] = org.URL
 	}
 	return cfg, nil
 }

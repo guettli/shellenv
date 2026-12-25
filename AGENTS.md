@@ -4,6 +4,10 @@ Read [DEVELOPING.md](DEVELOPING.md) first. This file holds the decisions of Thom
 that are not visible in the code. They are decided: do not reopen them. Thomas sometimes
 changes his mind; then update this file in the same pull request.
 
+No Mac? Run commands on a real one (bash 3.2, a fresh HOME like a new Mac, Apple Silicon or
+Intel) with `test/macos.sh`, see "Testing on macOS" in DEVELOPING.md. Use it to reproduce bug
+reports and to check macOS changes before merging.
+
 ## Who it is for
 
 Datacenter ops colleagues who know only Windows. shellenv gets them to the command line, git,
@@ -57,8 +61,9 @@ Do not add, and do not mention:
   one marked block at the **top** of `~/.bashrc` (at the end, non-interactive shells would
   miss `PATH`). A legacy managed `~/.bashrc` is migrated (`bashrc.go`).
 - **Login shells:** `apply` creates `~/.bash_profile` (also loads Homebrew) only if none of
-  `~/.bash_profile`, `~/.bash_login`, `~/.profile` exists. When the login shell is not bash,
-  `install.sh` prints `chsh -s <bash>` with a bash listed in `/etc/shells`.
+  `~/.bash_profile`, `~/.bash_login`, `~/.profile` exists. When the login shell is not bash
+  (zsh on a new Mac), `apply` and `doctor` print `chsh -s <bash>` with a bash listed in
+  `/etc/shells`.
 - **mise** has three levels, named Root, Home and Project, Root first. shellenv installs its
   tools on the Home level. On servers, Root is often the only level.
 - **Git hooks:** a global `core.hooksPath` (`~/.config/git/hooks`).

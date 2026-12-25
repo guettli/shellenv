@@ -13,7 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # macos-15-intel: Intel Macs (amd64), macos-latest is Apple Silicon.
+        os: [ubuntu-latest, macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -70,8 +71,19 @@ jobs:
       - run: SHELLENV_BINARY=/tmp/shellenv sh test/e2e.sh
 
   e2e-macos:
-    # A fresh home on a real macOS (bash 3.2, BSD tools, no getent).
-    runs-on: macos-latest
+    # Coworkers with a Mac: a fresh home on a real macOS (bash 3.2, BSD tools,
+    # no getent). The runner's login shell is bash; "zsh" makes it zsh, like
+    # on a new Mac: shellenv still sets up bash and says how to switch.
+    strategy:
+      fail-fast: false
+      matrix:
+        login: [bash, zsh]
+        runner: [macos-latest]
+        include:
+          # An Intel Mac (amd64; Homebrew in /usr/local), as it comes.
+          - login: zsh
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     env:
       MISE_GITHUB_TOKEN: ${{ github.token }}
@@ -82,12 +94,18 @@ jobs:
           go-version-file: go.mod
           cache: false
       - run: go build -buildvcs=false -o "$RUNNER_TEMP/shellenv" .
+      - name: Login shell is zsh
+        if: matrix.login == 'zsh'
+        run: sudo chsh -s /bin/zsh "$USER"
       - name: e2e in a fresh home
+        env:
+          LOGIN: ${{ matrix.login }}
         run: |
           # Only the system's PATH: the runner image ships many tools
           # (incl. Homebrew ones) a new Mac does not have.
-          export HOME="$RUNNER_TEMP/home" PATH=/usr/bin:/bin:/usr/sbin:/sbin
+          export HOME="$RUNNER_TEMP/home" PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL="/bin/$LOGIN"
           mkdir -p "$HOME"
+          if [ "$LOGIN" != bash ]; then export E2E_LOGIN_SHELL="$LOGIN"; fi
           SHELLENV_BINARY="$RUNNER_TEMP/shellenv" sh test/e2e.sh
 
   actionlint:

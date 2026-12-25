@@ -28,12 +28,29 @@ export LESS="-Ri"
 export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/ripgreprc"
 
 if [[ $- == *i* ]]; then
-    # Bash completion (from the system package: apt install bash-completion)
-    if ! declare -F _init_completion >/dev/null; then
+    # Bash completion (from the system package: apt install bash-completion;
+    # macOS: Homebrew's bash-completion for the system's bash 3.2,
+    # bash-completion@2 for bash 4.2 and newer). 1.x has no _init_completion,
+    # only _filedir.
+    if ! declare -F _init_completion >/dev/null && ! declare -F _filedir >/dev/null; then
         if [ -f /usr/share/bash-completion/bash_completion ]; then
             source /usr/share/bash-completion/bash_completion
         elif [ -f /etc/bash_completion ]; then
             source /etc/bash_completion
+        elif [[ $OSTYPE == darwin* ]]; then
+            # Homebrew on Apple Silicon, Intel. Not in a function: the
+            # declarations in bash_completion would be local to it.
+            __shellenv_files="/opt/homebrew/etc/bash_completion /usr/local/etc/bash_completion"
+            if [ "${BASH_VERSINFO[0]}" -ge 5 ] || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -ge 2 ]; }; then
+                __shellenv_files="/opt/homebrew/etc/profile.d/bash_completion.sh /usr/local/etc/profile.d/bash_completion.sh $__shellenv_files"
+            fi
+            for __shellenv_file in $__shellenv_files; do
+                if [ -f "$__shellenv_file" ]; then
+                    source "$__shellenv_file"
+                    break
+                fi
+            done
+            unset __shellenv_files __shellenv_file
         fi
     fi
 

@@ -137,45 +137,135 @@ func allowedBash() string {
 
 func checkShell(d *doctor) {
 	login := loginShell()
-	if filepath.Base(login) == "bash" {
-		d.ok("login shell is %s", login)
-	} else if bashPath := allowedBash(); bashPath == "" {
-		d.warn(installHint("bash"), "bash is not installed")
-	} else {
-		d.warn("chsh -s "+bashPath, "your login shell is %q: shellenv sets up bash", login)
-	}
-
-	if !fileExists("/usr/share/bash-completion/bash_completion") && !fileExists("/etc/bash_completion") &&
-		!fileExists("/opt/homebrew/etc/profile.d/bash_completion.sh") {
-		d.warn(installHint("bash-completion"), "bash-completion is not installed: Tab completes only file names")
-	}
+	checkLoginShell(d, login)
+	checkBashCompletion(d, login)
 	// Login shells (ssh, macOS Terminal) read ~/.bash_profile instead of
 	// ~/.bashrc. It must load ~/.bashrc, or the setup is missing there.
 	home, _ := os.UserHomeDir()
 	if b, err := os.ReadFile(filepath.Join(home, ".bashrc")); err != nil || !hasBashrcBlock(b) && !isLegacyBashrc(b) {
 		d.warn("shellenv apply", "~/.bashrc does not load shellenv's settings")
 	}
-	found := false
+	name, loads := bashLoginFile(home)
+	if name == "" {
+		d.warn("shellenv apply", "no ~/.bash_profile: login shells (ssh, macOS Terminal) miss the setup")
+		return
+	}
+	if !loads {
+		warnBashLoginFile(d, name)
+	}
+}
+
+func checkLoginShell(d *doctor, login string) {
+	if filepath.Base(login) == "bash" {
+		d.ok("login shell is %s", login)
+		return
+	}
+	bashPath := allowedBash()
+	if bashPath == "" {
+		d.warn(installHint("bash"), "bash is not installed")
+		return
+	}
+	d.warn("chsh -s "+bashPath, "your login shell is %q: shellenv sets up bash", login)
+}
+
+// bashLoginFile returns the file login shells of bash read (bash reads only
+// the first one that exists; "" if none), and whether it loads ~/.bashrc.
+func bashLoginFile(homeDir string) (name string, loadsBashrc bool) {
 	for _, name := range loginProfiles {
-		b, err := os.ReadFile(filepath.Join(home, name))
+		b, err := os.ReadFile(filepath.Join(homeDir, name))
 		if err != nil {
 			continue
 		}
-		found = true
-		if !bytes.Contains(b, []byte(".bashrc")) {
-			d.warn("echo '[ -f ~/.bashrc ] && . ~/.bashrc' >> ~/"+name,
-				"~/%s does not load ~/.bashrc, so login shells (ssh) miss the setup", name)
+		return name, bytes.Contains(b, []byte(".bashrc"))
+	}
+	return "", false
+}
+
+// warnBashLoginFile: name is a login file that does not load ~/.bashrc.
+func warnBashLoginFile(d *doctor, name string) {
+	d.warn("echo '[ -f ~/.bashrc ] && . ~/.bashrc' >> ~/"+name,
+		"~/%s does not load ~/.bashrc, so login shells (ssh, macOS Terminal) miss the setup", name)
+}
+
+func checkBashCompletion(d *doctor, login string) {
+	if runtime.GOOS == "darwin" {
+		checkBashCompletionMac(d, login)
+		return
+	}
+	if !fileExists("/usr/share/bash-completion/bash_completion") && !fileExists("/etc/bash_completion") {
+		d.warn(installHint("bash-completion"), "bash-completion is not installed: Tab completes only file names")
+	}
+}
+
+// homebrewPrefixes: Apple Silicon, Intel.
+var homebrewPrefixes = []string{"/opt/homebrew", "/usr/local"}
+
+// checkBashCompletionMac: Homebrew has bash-completion (1.x) for the
+// system's bash 3.2, and bash-completion@2 for bash 4.2 and newer (Homebrew's
+// bash). shellenv's bashrc loads the one that works with its bash.
+func checkBashCompletionMac(d *doctor, login string) {
+	if filepath.Base(login) != "bash" {
+		// The bash chsh will switch to.
+		login = allowedBash()
+	}
+	fix, problem := macBashCompletionFix(login, func(name string) bool {
+		for _, prefix := range homebrewPrefixes {
+			if fileExists(prefix + "/etc/" + name) {
+				return true
+			}
 		}
-		break // bash reads only the first one that exists
+		return false
+	})
+	if problem != "" {
+		d.warn(withHomebrew(fix), "%s", problem)
 	}
-	if !found {
-		d.warn("shellenv apply", "no ~/.bash_profile: login shells (ssh, macOS Terminal) miss the setup")
+}
+
+// macBashCompletionFix returns the fix and the problem, or "" if the
+// bash-completion for the login shell's bash is installed. has reports
+// whether a file below Homebrew's etc exists.
+func macBashCompletionFix(login string, has func(name string) bool) (fix, problem string) {
+	v1 := has("bash_completion")
+	v2 := has("profile.d/bash_completion.sh")
+	// /bin/bash is 3.2 on every Mac; another bash is Homebrew's (5.x).
+	newBash := login != "/bin/bash" && filepath.Base(login) == "bash"
+	if v1 || (v2 && newBash) {
+		return "", ""
 	}
+	if v2 {
+		return "brew uninstall bash-completion@2 && brew install bash-completion",
+			"bash-completion@2 needs bash 4.2 or newer, but your login shell is /bin/bash 3.2: Tab completes only file names"
+	}
+	if newBash {
+		return "brew install bash-completion@2", "bash-completion is not installed: Tab completes only file names"
+	}
+	return "brew install bash-completion", "bash-completion is not installed: Tab completes only file names"
+}
+
+// withHomebrew adds how to install Homebrew to a brew command, if it is
+// missing: a new Mac has no Homebrew.
+func withHomebrew(fix string) string {
+	if homebrewInstalled() {
+		return fix
+	}
+	return "Install Homebrew first: https://brew.sh\n" + fix
+}
+
+func homebrewInstalled() bool {
+	if _, err := exec.LookPath("brew"); err == nil {
+		return true
+	}
+	for _, prefix := range homebrewPrefixes {
+		if fileExists(prefix + "/bin/brew") {
+			return true
+		}
+	}
+	return false
 }
 
 func installHint(pkg string) string {
 	if runtime.GOOS == "darwin" {
-		return "brew install " + pkg
+		return withHomebrew("brew install " + pkg)
 	}
 	switch {
 	case fileExists("/usr/bin/apt-get"):

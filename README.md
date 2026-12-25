@@ -21,7 +21,8 @@ mise use -g github:guettli/shellenv
 mise exec -- shellenv apply
 ```
 
-`shellenv update` updates shellenv the same way it was installed.
+`shellenv update` updates shellenv with mise when mise installed it, otherwise it downloads the
+release.
 
 You get [Starship](https://starship.rs/) (prompt), [Atuin](https://atuin.sh/) (Ctrl-R),
 [fzf](https://github.com/junegunn/fzf), [ripgrep](https://github.com/BurntSushi/ripgrep),

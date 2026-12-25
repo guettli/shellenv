@@ -359,7 +359,7 @@ func replaceProgram(exe string, bin []byte) error {
 		os.Remove(old)
 		if err := os.Rename(exe, old); err != nil && !os.IsNotExist(err) {
 			os.Remove(tmp)
-			return err
+			return fmt.Errorf("%w (is another shellenv still running? Close it and run `shellenv update` again)", err)
 		}
 	}
 	if err := os.Rename(tmp, exe); err != nil {

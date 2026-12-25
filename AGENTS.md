@@ -123,14 +123,27 @@ One pull request after the other, each reviewed, CI green, squash-merged:
      `~/.config/direnv/direnv.toml`, `~/.gitconfig-org-*` (shellenv writes its own),
      `~/.config/dotfiles/config.toml` (imported), the zsh files; use
      `~/.local/state/dotfiles/installed_cache` to tell unmodified files apart
+   - remove the dotfiles program if it is still there (`mise unuse -g` of
+     `github:guettli/dotfiles` or `go:github.com/guettli/dotfiles`, `~/.local/bin/dotfiles`):
+     on Windows, step 7 can't remove it while it runs
    - dotfiles' managed `~/.bashrc` is recognized (its header or `installed_cache`) and
      migrated like shellenv's legacy one, with the shellenv block on top
    - an e2e test: install the last dotfiles release before step 7 (pinned), then
      `shellenv apply`, then `doctor` is clean
-7. Last dotfiles release: `dotfiles update` switches to shellenv for every install method
-   (`github:` and `go:` via mise, `~/.local/bin/dotfiles`). The sandbox fleet runs dotfiles from
-   a timer with `profile = "guettli"`: switch the timer unit in the infra repo to shellenv too,
-   after checking one sandbox. Then archive dotfiles.
+7. Last dotfiles release: `dotfiles apply` switches to shellenv automatically. It deploys
+   none of its own files any more. It installs shellenv with
+   `mise use -g github:guettli/shellenv@<version>` (the explicit version gets past
+   `minimum_release_age`, like dotfiles' release job),
+   runs it via `mise exec -- shellenv apply` (step 6 takes over), then removes the dotfiles
+   install (`mise unuse` of `github:` or `go:`, `~/.local/bin/dotfiles`). On Windows a
+   running program can't be removed: `shellenv apply` removes it on its next run.
+   `dotfiles update` installs this release, then does the same.
+   - The sandbox fleet runs `go run github.com/guettli/dotfiles@latest apply` from a timer
+     with `profile = "guettli"`. Nothing is installed there, so every run only forwards to
+     `shellenv apply`. Check one sandbox first. Then the infra repo switches the timer to
+     shellenv and deploys `~/.config/shellenv/config.toml` instead of the dotfiles one
+     (otherwise each run imports and deletes it, and the next deploy puts it back).
+   - Then archive dotfiles.
 8. Docs: Setup for macOS and native Windows.
 
 ## Workflow

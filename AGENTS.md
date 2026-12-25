@@ -84,6 +84,32 @@ Do not add, and do not mention:
 - **Bash strict mode** (explained in `ci-cd.md#bash-strict-mode`) uses the full header from
   guettli/bash-strict-mode, with the emoji trap.
 
+## Merging dotfiles into shellenv (started 2026-12-25)
+
+guettli/dotfiles and shellenv are joined into one project: **shellenv**. dotfiles is archived at
+the end. Thomas decided:
+
+- shellenv's model stays: `~/.bashrc` belongs to the user, with one block on top.
+- A config file (`~/.config/shellenv/config.toml`) is optional. Colleagues never need one. It
+  holds `profile` and `orgs` (a work email per git forge organization).
+- Profile `guettli` (Thomas's personal settings) stays in the repo. direnv moves from the base
+  tools into this profile.
+- Not decided yet: zsh, and native Windows (Git Bash, MSYS2) in the docs. Ask before porting.
+
+One pull request after the other, each reviewed, CI green, squash-merged:
+
+1. Release like dotfiles: Windows builds, build provenance, install with
+   `mise use -g github:guettli/shellenv` (install.sh stays for Linux and WSL), actionlint.
+2. macOS: code paths, Intel and Apple Silicon CI, `test/macos.sh`.
+3. Windows: code paths, CI (Git Bash, MSYS2), `test/windows.sh`.
+4. Tools: versions, atuin from GitHub releases, tmux only on Linux and macOS.
+5. Optional config with profiles and orgs.
+6. Take over a dotfiles install: `shellenv apply` imports its config and replaces its files.
+7. Last dotfiles release: `dotfiles update` switches to shellenv (the sandbox fleet runs
+   `dotfiles apply` from a timer with `profile = "guettli"`: check one sandbox first). Then
+   archive dotfiles.
+8. Docs: Setup for macOS (and Windows, if decided).
+
 ## Workflow
 
 1. Work on a branch. Before pushing: `gofmt -l .` is empty, `go test ./...` passes, and for

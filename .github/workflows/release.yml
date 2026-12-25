@@ -2,7 +2,8 @@ name: Release
 
 # Every commit on main that passed CI is released: Renovate's tool bumps (and
 # everything else) reach users only through a release (`shellenv update`,
-# install.sh, `go run ...@latest`). The commit gets the next patch version; a
+# install.sh, `mise use`/`mise upgrade` of github:guettli/shellenv,
+# `go run ...@latest`). The commit gets the next patch version; a
 # v* tag pushed by hand is released as it is.
 #
 # After CI, not next to it: a tag must never point at a commit whose CI (e2e
@@ -21,6 +22,10 @@ on:
 
 permissions:
   contents: write
+  # Build provenance for the release archives: mise checks it when it
+  # installs github:guettli/shellenv.
+  id-token: write
+  attestations: write
 
 concurrency:
   # One group, so two runs never build the same release. A pending run that a
@@ -34,13 +39,16 @@ jobs:
     if: github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      release: ${{ steps.tag.outputs.release }}
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           # The commit CI tested, not whatever main points to now.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       - name: Tag the commit unless it is released already
@@ -84,10 +92,53 @@ jobs:
           fi
           echo "Releasing $tag"
           echo "release=true" >>"$GITHUB_OUTPUT"
+          echo "tag=$tag" >>"$GITHUB_OUTPUT"
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         if: steps.tag.outputs.release == 'true'
         with:
-          version: v2.19.0
+          version: v2.20.5
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: steps.tag.outputs.release == 'true'
+        with:
+          subject-checksums: dist/checksums.txt
+
+  install:
+    # The release installs with mise, on every system.
+    needs: release
+    if: needs.release.outputs.release == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      MISE_GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release.outputs.tag }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: false
+      - name: mise use -g github:guettli/shellenv
+        run: |
+          set -eux
+          # The version explicitly: mise's `latest` skips releases younger
+          # than a day.
+          mise use -g "github:guettli/shellenv@${TAG#v}"
+          test "$(mise exec -- shellenv version)" = "$TAG"
+      - name: The archive's build provenance
+        if: runner.os == 'Linux'
+        run: |
+          set -eux
+          cd "$RUNNER_TEMP"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'shellenv_linux_*.tar.gz'
+          for f in shellenv_linux_*.tar.gz; do gh attestation verify "$f" --repo "$GITHUB_REPOSITORY"; done

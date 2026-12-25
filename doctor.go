@@ -29,6 +29,16 @@ func (d *doctor) warn(fix string, format string, a ...any) {
 	}
 }
 
+// hint shows advice that is not a problem.
+func (d *doctor) hint(fix string, format string, a ...any) {
+	fmt.Printf("💡 "+format+"\n", a...)
+	for _, line := range strings.Split(fix, "\n") {
+		if line != "" {
+			fmt.Printf("     %s\n", line)
+		}
+	}
+}
+
 func runDoctor(args []string) int {
 	fs := newFlagSet("doctor")
 	if err := fs.Parse(args); err != nil {
@@ -49,6 +59,7 @@ func runDoctor(args []string) int {
 	} else {
 		d.ok("shellenv %s", current)
 	}
+	checkInstall(d, homeDir)
 
 	checkShell(d)
 	checkMise(d)
@@ -58,6 +69,36 @@ func runDoctor(args []string) int {
 	checkClipboard(d)
 
 	return finishDoctor(d)
+}
+
+// checkInstall reports a second shellenv: install.sh's copy in ~/.local/bin
+// next to mise's. mise does not update it, and it comes first in PATH.
+func checkInstall(d *doctor, homeDir string) {
+	exe, err := runningProgram()
+	if err != nil {
+		return
+	}
+	problem, fix := installScriptLeftover(homeDir, exe)
+	if problem != "" {
+		d.warn(fix, "%s", problem)
+	}
+	if installedWith(exe) == shellenvMiseToolGo {
+		d.hint(switchToReleaseHint, "mise builds shellenv with Go (%s). The prebuilt release installs faster and needs no Go; to switch:", shellenvMiseToolGo)
+	}
+}
+
+// installScriptLeftover returns what to say about ~/.local/bin/shellenv when
+// mise installed the running program exe. Empty when there is nothing to say.
+func installScriptLeftover(homeDir, exe string) (problem, fix string) {
+	if !installedByMise(exe) {
+		return "", ""
+	}
+	local := filepath.Join(homeDir, ".local", "bin", binaryName(runtime.GOOS))
+	if _, err := os.Lstat(local); err != nil {
+		return "", ""
+	}
+	return fmt.Sprintf("%s is a second shellenv, from install.sh. mise installs shellenv now; remove it:", tildePath(local)),
+		"rm " + local
 }
 
 func finishDoctor(d *doctor) int {

@@ -89,9 +89,10 @@ jobs:
           Set-Content -Path "$env:RUNNER_TEMP\script.ps1" -Value $env:SCRIPT
           $m = "remote.sh"
           Write-Output "@@@ $m begin"
-          & "$env:RUNNER_TEMP\script.ps1"
-          $rc = if ($?) { 0 } else { 1 }
-          if ($LASTEXITCODE) { $rc = $LASTEXITCODE }
+          # A child process: one exit status for the whole script, and the
+          # step's $ErrorActionPreference does not leak into it.
+          pwsh -NoProfile -File "$env:RUNNER_TEMP\script.ps1"
+          $rc = $LASTEXITCODE
           Write-Output "@@@ $m end"
           exit $rc
       - name: SSH session (tmate)

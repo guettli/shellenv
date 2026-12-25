@@ -1,5 +1,5 @@
 site_name: shellenv
-site_description: A shell environment for Linux and WSL, for vibe-coding fun or boring automation. Tool and docs.
+site_description: A shell environment for Linux, macOS and Windows, for vibe-coding fun or boring automation. Tool and docs.
 site_url: https://guettli.github.io/shellenv/
 repo_url: https://github.com/guettli/shellenv
 repo_name: guettli/shellenv

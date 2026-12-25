@@ -9,6 +9,15 @@
 root=$(git rev-parse --show-toplevel)
 cd "$root" || exit 1
 
+# git may run outside a shell that shellenv set up (VS Code's commit button,
+# a GUI client): then mise's tools are found through its shims. On Windows
+# they are in %LOCALAPPDATA%\mise.
+shims="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims"
+if [ -z "${MISE_DATA_DIR:-}" ] && [ -n "${LOCALAPPDATA:-}" ] && command -v cygpath >/dev/null 2>&1; then
+    shims="$(cygpath -u "$LOCALAPPDATA")/mise/shims"
+fi
+PATH="$PATH:$shims"
+
 if betterleaks version >/dev/null 2>&1; then
     betterleaks git --pre-commit --staged --redact --no-banner --verbose --log-level warn
     status=$?

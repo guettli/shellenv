@@ -473,13 +473,16 @@ func bashCompletionInstalledWindows() bool {
 	return err != nil || fileExists(strings.TrimSpace(string(out)))
 }
 
-// isMSYS2: pacman is MSYS2's package manager; Git Bash has none.
+// isMSYS2 reports whether shellenv runs in an MSYS2 shell. Both Git Bash and
+// MSYS2 set MSYSTEM (both may say MINGW64), but only MSYS2 has its package
+// manager pacman in its root. A pacman elsewhere on PATH (C:\msys64\usr\bin
+// in Git Bash) does not count.
 func isMSYS2() bool {
-	if runtime.GOOS != "windows" {
+	if runtime.GOOS != "windows" || os.Getenv("MSYSTEM") == "" {
 		return false
 	}
-	_, err := exec.LookPath("pacman")
-	return err == nil
+	out, err := exec.Command("cygpath", "-w", "/usr/bin/pacman.exe").Output()
+	return err == nil && fileExists(strings.TrimSpace(string(out)))
 }
 
 // checkWindowsHome: shellenv writes below the Windows home (%USERPROFILE%).

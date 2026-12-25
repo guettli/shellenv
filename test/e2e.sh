@@ -122,7 +122,9 @@ git init -q "$repo"
 # A random GitHub token (generated, so this file itself has no secret).
 printf 'token = "ghp_%s"\n' "$(head -c 300 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9' | head -c 36)" >"$repo/config.txt"
 git -C "$repo" add config.txt
-if PATH=$term_path bash "$newshell" "git -C '$repo' commit -q -m leak" </dev/null >"$HOME/leak.log" 2>&1; then
+# Not in a shell set up by shellenv (VS Code's commit button, a GUI client):
+# the hook finds betterleaks through mise's shims.
+if PATH=$term_path git -C "$repo" commit -q -m leak </dev/null >"$HOME/leak.log" 2>&1; then
     cat "$HOME/leak.log"
     echo "commit with a secret was not blocked"
     exit 1

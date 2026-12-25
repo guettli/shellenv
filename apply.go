@@ -190,7 +190,7 @@ func runApplyOrDiff(command string, args []string) int {
 		fmt.Println()
 	}
 	// A new Mac starts zsh: the setup is for bash.
-	if login := loginShell(); filepath.Base(login) != "bash" {
+	if login := loginShell(); login != "" && filepath.Base(login) != "bash" {
 		if bashPath := allowedBash(); bashPath != "" {
 			fmt.Printf("ℹ️  Your login shell is %s, but shellenv sets up bash. Make bash your login shell:\n", login)
 			fmt.Printf("     chsh -s %s\n\n", bashPath)

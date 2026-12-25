@@ -47,7 +47,7 @@ while [ $# -gt 0 ]; do
     -a) arch=$2; shift 2 ;;
     -b) branch=$2; shift 2 ;;
     --ssh) ssh=true; shift ;;
-    -h | --help) sed -n '2,23p' "$0"; exit 0 ;;
+    -h | --help) sed -n '2,22p' "$0"; exit 0 ;;
     -) break ;;
     -*) echo "unknown option $1" >&2; exit 2 ;;
     *) break ;;

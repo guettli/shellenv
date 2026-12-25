@@ -41,7 +41,7 @@ mise use -g go "go:github.com/guettli/shellenv@$SHELLENV_REF"
 git config --global user.name "Test User"
 git config --global user.email test@example.com
 mise exec -- shellenv apply </dev/null
-bash -lic 'shellenv doctor'   # like a new Terminal window, once bash is the login shell
+bash -lic 'shellenv doctor' || true   # a new Terminal window; doctor exits 1 on problems
 SH
 test/macos.sh -s zsh /tmp/mac.sh               # login shell /bin/zsh, like a new Mac
 test/macos.sh /tmp/mac.sh                      # login shell /bin/bash (3.2)

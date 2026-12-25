@@ -47,7 +47,8 @@ if [ -n "$mac" ]; then grep -q 'Created by shellenv' "$HOME/.bash_profile"; fi
 
 # The new interactive shell has the tools.
 tools="shellenv starship atuin fzf micro rg fd prek betterleaks gh"
-PATH=$term_path bash "$newshell" "command -v $tools && alias ll" </dev/null
+# From mise's activation (installs/), not from the runner's Homebrew on macOS.
+PATH=$term_path bash "$newshell" "command -v $tools && alias ll && command -v starship | grep -q /installs/" </dev/null
 # They run (a binary built for a newer glibc fails here).
 for t in $tools; do PATH=$term_path bash "$newshell" "$t --version" </dev/null >/dev/null || { echo "$t does not run"; exit 1; }; done
 # ... and starship (the prompt) and atuin (Ctrl-R) are set up in it, not only

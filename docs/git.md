@@ -78,6 +78,8 @@ git config --global user.email anna@example.com
     - Every commit shows `Committing as: <email>` (in the editor, or in the terminal with
       `-m`), so you see which email it uses.
     - A global git hook checks every commit, see [prek](prek.md).
+    - A work email for the repositories of your company's organization on the git forge: see
+      [orgs](reference.md#config-file) in the optional config file.
 
 ## Compare files with meld { #meld }
 

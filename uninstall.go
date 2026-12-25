@@ -22,12 +22,20 @@ func runUninstall(args []string) int {
 	}
 	cacheDir := cacheDirFor(homeDir)
 
-	configs := append(managedConfigs(homeDir), retiredConfigs(homeDir)...)
+	// A broken config: the cache still knows the profile and org files.
+	cfg, err := loadUserConfig(homeDir)
+	if err != nil {
+		fmt.Printf("⚠️ %v\n", err)
+		cfg = UserConfig{}
+	}
+	managed := managedConfigs(homeDir, cfg)
+	configs := append(managed, retiredConfigs(homeDir)...)
+	configs = append(configs, droppedConfigs(homeDir, cacheDir, cfg, nil)...)
 
 	fmt.Println("This removes the files shellenv wrote and restores the ones which were")
 	fmt.Println("there before (from " + tildePath(backupRoot(cacheDir)) + ").")
-	fmt.Println("~/.bashrc stays, without the shellenv block. Files you edited, ~/.bashrc.local")
-	fmt.Println("and ~/.gitconfig are kept.")
+	fmt.Println("~/.bashrc and ~/.gitconfig stay, without the shellenv blocks. Files you edited,")
+	fmt.Println("~/.bashrc.local and ~/.config/shellenv/config.toml are kept.")
 	if !*yes {
 		if !isTerminal(os.Stdin) {
 			fmt.Println("Run with --yes to confirm.")
@@ -49,6 +57,10 @@ func runUninstall(args []string) int {
 	}
 	if err := removeBashrcBlock(homeDir, cacheDir); err != nil {
 		fmt.Printf("❌ ~/.bashrc: %v\n", err)
+		problems++
+	}
+	if err := ensureOrgsBlock(filepath.Join(homeDir, ".gitconfig"), nil, "apply"); err != nil {
+		fmt.Printf("❌ ~/.gitconfig: %v\n", err)
 		problems++
 	}
 	if err := removeBashProfile(homeDir); err != nil {

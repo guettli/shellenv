@@ -108,6 +108,14 @@ func runApplyOrDiff(command string, args []string) int {
 		fmt.Println("🔍 Diffing shellenv...")
 	}
 
+	// The optional config: a broken one stops apply before it writes
+	// anything.
+	cfg, err := loadUserConfig(homeDir)
+	if err != nil {
+		fmt.Printf("❌ %v\n", err)
+		return 1
+	}
+
 	cacheDir := cacheDirFor(homeDir)
 	hasErrors := false
 
@@ -118,7 +126,8 @@ func runApplyOrDiff(command string, args []string) int {
 		gitConfigOK = false
 	}
 
-	for _, config := range managedConfigs(homeDir) {
+	managed := managedConfigs(homeDir, cfg)
+	for _, config := range managed {
 		if config.Source == gitConfigSource && !gitConfigOK {
 			continue
 		}
@@ -140,7 +149,8 @@ func runApplyOrDiff(command string, args []string) int {
 		hasErrors = true
 	}
 
-	if err := removeRetired(homeDir, cacheDir, command); err != nil {
+	retired := append(retiredConfigs(homeDir), droppedConfigs(homeDir, cacheDir, cfg, managed)...)
+	if err := removeRetired(cacheDir, command, retired); err != nil {
 		fmt.Printf("❌ %v\n", err)
 		hasErrors = true
 	}
@@ -155,6 +165,12 @@ func runApplyOrDiff(command string, args []string) int {
 			fmt.Printf("❌ %v\n", err)
 			hasErrors = true
 		}
+		// After the identity: `git config --global user.email` may append
+		// a [user] section, and the orgs block must come after it.
+		if err := ensureOrgsBlock(filepath.Join(homeDir, ".gitconfig"), cfg.Orgs, command); err != nil {
+			fmt.Printf("❌ %v\n", err)
+			hasErrors = true
+		}
 	}
 
 	ensureCompletions(homeDir, command)
@@ -163,7 +179,7 @@ func runApplyOrDiff(command string, args []string) int {
 	// above). mise decides what is missing and installs it. A failed install
 	// is an error: with pinned versions, a pin without a download would
 	// otherwise fail silently.
-	if err := runMise(command); err != nil {
+	if err := runMise(command, cfg.Profile); err != nil {
 		if command == "apply" {
 			fmt.Printf("❌ %v\n", err)
 			hasErrors = true
@@ -241,8 +257,9 @@ var passthroughHooks = []string{
 	"pre-receive", "update", "post-receive", "post-update",
 }
 
-// managedConfigs lists every file shellenv writes.
-func managedConfigs(homeDir string) []Config {
+// managedConfigs lists every file shellenv writes, for the user's config
+// (profile, orgs).
+func managedConfigs(homeDir string, cfg UserConfig) []Config {
 	data := TemplateData{Home: homeDir}
 	configs := []Config{
 		{
@@ -259,7 +276,7 @@ func managedConfigs(homeDir string) []Config {
 			EditHint:    "~/.bashrc (it is yours; shellenv only adds one block)",
 		},
 		{
-			Source:      "templates/starship/starship.toml",
+			Source:      starshipSource,
 			Destination: filepath.Join(homeDir, ".config", "starship.toml"),
 		},
 		{
@@ -310,11 +327,17 @@ func managedConfigs(homeDir string) []Config {
 			NoAdopt: true,
 		})
 	}
+	configs = append(configs, addProfile(homeDir, cfg.Profile, configs)...)
 	for i := range configs {
 		configs[i].Data = data
 	}
+	for _, org := range cfg.Orgs {
+		configs = append(configs, orgConfig(homeDir, org))
+	}
 	return configs
 }
+
+const starshipSource = "templates/starship/starship.toml"
 
 func tmuxConfig(homeDir string) Config {
 	return Config{
@@ -354,6 +377,7 @@ func prompt(in *bufio.Reader, out io.Writer, question, def string) (string, erro
 // retiredConfigs are files that older shellenv versions managed. apply and
 // uninstall remove them, but only if they are unchanged since shellenv wrote
 // them (the cache still has that version). Their templates are gone.
+// droppedConfigs (profile, orgs) are handled the same way.
 func retiredConfigs(homeDir string) []Config {
 	configs := []Config{
 		{
@@ -369,9 +393,17 @@ func retiredConfigs(homeDir string) []Config {
 	return configs
 }
 
-func removeRetired(homeDir, cacheDir, command string) error {
-	for _, c := range retiredConfigs(homeDir) {
+func removeRetired(cacheDir, command string, configs []Config) error {
+	for _, c := range configs {
 		cacheFile := cacheFileFor(c, cacheDir)
+		if c.Forget {
+			if command == "apply" {
+				if err := os.Remove(cacheFile); err != nil && !os.IsNotExist(err) {
+					return err
+				}
+			}
+			continue
+		}
 		cached, err := os.ReadFile(cacheFile)
 		if os.IsNotExist(err) {
 			continue // shellenv never wrote it, or forgot it already

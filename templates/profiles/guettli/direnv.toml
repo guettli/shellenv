@@ -1,0 +1,8 @@
+# Profile "guettli".
+[global]
+hide_env_diff = true
+
+# Trust every .envrc without `direnv allow`.
+# Dangerous: a cloned repository can run code when you cd into it.
+[whitelist]
+prefix = [ "/" ]

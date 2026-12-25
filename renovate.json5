@@ -18,8 +18,13 @@
   automerge: false,
   mise: {
     // The tool list is a template deployed to
-    // ~/.config/mise/conf.d/shellenv.toml, plus the repo's own mise.toml.
-    managerFilePatterns: ["/^templates/mise/shellenv\\.toml$/", "/^mise\\.toml$/"],
+    // ~/.config/mise/conf.d/shellenv.toml, plus the tools of the profiles
+    // and the repo's own mise.toml.
+    managerFilePatterns: [
+      "/^templates/mise/shellenv\\.toml$/",
+      "/^templates/profiles/[^/]+/mise\\.toml$/",
+      "/^mise\\.toml$/",
+    ],
   },
   packageRules: [
     {

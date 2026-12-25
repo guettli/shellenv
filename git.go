@@ -142,3 +142,22 @@ func writeFileAtomic(path string, data []byte, mode os.FileMode) error {
 	}
 	return os.Rename(name, path)
 }
+
+// gitVersion returns the version of git, like "2.43.0", or "".
+func gitVersion() string {
+	out, err := exec.Command("git", "version").Output()
+	if err != nil {
+		return ""
+	}
+	// "git version 2.43.0", "git version 2.47.1.windows.1"
+	return strings.TrimPrefix(strings.TrimSpace(string(out)), "git version ")
+}
+
+// gitAtLeast reports whether version is at least major.minor.
+func gitAtLeast(version string, major, minor int) bool {
+	var ma, mi int
+	if _, err := fmt.Sscanf(version, "%d.%d", &ma, &mi); err != nil {
+		return false
+	}
+	return ma > major || ma == major && mi >= minor
+}

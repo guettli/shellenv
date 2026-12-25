@@ -22,6 +22,7 @@ stops and shows you the diff. Put your own settings here instead:
 | `~/.bashrc` | Your aliases, exports, functions. shellenv only adds one block that loads `~/.config/shellenv/bashrc` |
 | `~/.gitconfig` | Your git settings. They win over the managed ones |
 | `~/.config/mise/config.toml` | Your own tools (`mise use -g <tool>`) |
+| `~/.config/shellenv/config.toml` | Optional: a work email per organization, see [Config file](#config-file) |
 
 Need more on your `PATH`, for example `~/go/bin` for `go install`? Add
 `export PATH="$HOME/go/bin:$PATH"` to `~/.bashrc`.
@@ -31,7 +32,41 @@ like conda or sdkman append lines to `~/.bashrc`, too. That is fine: shellenv le
 alone.
 
 Other files that were there before shellenv are moved to `~/.local/state/shellenv/backup/`.
-`shellenv uninstall` restores them, and removes the block from `~/.bashrc`.
+`shellenv uninstall` restores them, and removes the shellenv blocks from `~/.bashrc` and
+`~/.gitconfig`.
+
+## Config file
+
+You don't need one. Without it, shellenv works as described here. Your name and email stay in
+`~/.gitconfig`.
+
+`~/.config/shellenv/config.toml` is optional. Write it with any editor, then run
+`shellenv apply`:
+
+```toml
+# Optional: personal settings from templates/profiles/<name>/ in the shellenv repository.
+# profile = "guettli"
+
+# One [[orgs]] table per organization on a git forge. Repositories whose remote URL
+# is below url (SSH or HTTPS) use email for commits.
+[[orgs]]
+url   = "github.com/your-company"
+email = "you@your-company.com"
+```
+
+| Key | What it does |
+| --- | --- |
+| `profile` | Adds the settings of a profile in [`templates/profiles`](https://github.com/guettli/shellenv/tree/main/templates/profiles). `guettli` holds Thomas's personal settings: you probably don't want them |
+| `[[orgs]]` | `url` is the host and the organization (or group), not a repository. `email` is your work email there. Needs git 2.36 or newer |
+
+Other keys are an error, so a typo does not go unnoticed. For each org, `apply` writes
+`~/.gitconfig-org-<name>` with the email, and a block marked `shellenv orgs` at the end of
+`~/.gitconfig`. It loads that file for the repositories of the org. It must stay at the end:
+the `user.email` above it would win otherwise. If something ends up below it,
+`shellenv doctor` warns and `shellenv apply` moves the block back to the end.
+
+Remove an org or the profile from the file, and the next `apply` removes its files.
+`shellenv uninstall` keeps the config file.
 
 ## Tools
 

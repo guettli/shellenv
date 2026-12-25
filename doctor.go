@@ -61,12 +61,20 @@ func runDoctor(args []string) int {
 	}
 	checkInstall(d, homeDir)
 
+	cfg, cfgErr := loadUserConfig(homeDir)
+	if cfgErr != nil {
+		d.warn("Fix "+tildePath(userConfigPath(homeDir))+", see https://guettli.github.io/shellenv/reference/#config-file", "%v", cfgErr)
+	}
+
 	checkWindowsHome(d, homeDir)
 	checkShell(d)
-	checkMise(d)
-	checkManagedFiles(d, homeDir)
+	checkMise(d, cfg.Profile)
+	// With a broken config, apply stops: its advice would not help.
+	if cfgErr == nil {
+		checkManagedFiles(d, homeDir, cfg)
+	}
 	checkCompletions(d, homeDir)
-	checkGit(d, homeDir)
+	checkGit(d, homeDir, cfg, cfgErr == nil)
 	checkClipboard(d)
 
 	return finishDoctor(d)
@@ -297,12 +305,12 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
-func checkMise(d *doctor) {
+func checkMise(d *doctor, profile string) {
 	if _, err := exec.LookPath("mise"); err != nil {
 		d.warn(installMiseFix(), "mise is not installed")
 		return
 	}
-	tools, err := baseMiseTools()
+	tools, err := miseTools(profile)
 	if err != nil {
 		d.warn("", "could not read the tool list: %v", err)
 		return
@@ -342,10 +350,10 @@ func installMiseFix() string {
 
 // checkManagedFiles finds managed files which are missing, edited, or out of
 // date compared to this version's templates.
-func checkManagedFiles(d *doctor, homeDir string) {
+func checkManagedFiles(d *doctor, homeDir string, cfg UserConfig) {
 	cacheDir := cacheDirFor(homeDir)
 	var missing, edited, outdated, foreign []string
-	for _, c := range managedConfigs(homeDir) {
+	for _, c := range managedConfigs(homeDir, cfg) {
 		dest, err := os.ReadFile(c.Destination)
 		if err != nil {
 			missing = append(missing, tildePath(c.Destination))
@@ -383,7 +391,7 @@ func checkManagedFiles(d *doctor, homeDir string) {
 	}
 }
 
-func checkGit(d *doctor, homeDir string) {
+func checkGit(d *doctor, homeDir string, cfg UserConfig, cfgOK bool) {
 	if _, err := exec.LookPath("git"); err != nil {
 		d.warn(installHint("git"), "git is not installed")
 		return
@@ -403,6 +411,33 @@ func checkGit(d *doctor, homeDir string) {
 	} else {
 		d.ok("git commits as %s <%s>", name, email)
 	}
+	if cfgOK {
+		checkOrgs(d, homeDir, cfg.Orgs)
+	}
+}
+
+// checkOrgs: the [[orgs]] of the config need the block at the end of
+// ~/.gitconfig, and a git which knows includeIf "hasconfig:" (2.36).
+func checkOrgs(d *doctor, homeDir string, orgs []OrgConfig) {
+	path := filepath.Join(homeDir, ".gitconfig")
+	current, _ := os.ReadFile(path)
+	want, err := gitconfigWithOrgs(current, orgs)
+	if err != nil {
+		d.warn("", "%v", err)
+		return
+	}
+	if !bytes.Equal(want, current) {
+		d.warn("shellenv apply", "the shellenv orgs block in ~/.gitconfig is missing, out of date or not at the end: the work emails of [[orgs]] may not apply")
+		return
+	}
+	if len(orgs) == 0 {
+		return
+	}
+	if !gitAtLeast(gitVersion(), 2, 36) {
+		d.warn("Install git 2.36 or newer", "git %s ignores the work emails of [[orgs]]: they need git 2.36 or newer", gitVersion())
+		return
+	}
+	d.ok("work emails for %d org(s) in ~/.gitconfig", len(orgs))
 }
 
 func checkClipboard(d *doctor) {

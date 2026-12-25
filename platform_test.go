@@ -105,7 +105,7 @@ func TestToolInstalledWindowsPath(t *testing.T) {
 // there is removed like a retired file.
 func TestTmuxConfWindows(t *testing.T) {
 	isTmux := func(c Config) bool { return strings.HasSuffix(c.Destination, ".tmux.conf") }
-	managed := slices.ContainsFunc(managedConfigs("/home/me"), isTmux)
+	managed := slices.ContainsFunc(managedConfigs("/home/me", UserConfig{}), isTmux)
 	retired := slices.ContainsFunc(retiredConfigs("/home/me"), isTmux)
 	windows := runtime.GOOS == "windows"
 	if managed == windows || retired != windows {

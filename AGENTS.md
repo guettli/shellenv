@@ -57,8 +57,21 @@ Do not add, and do not mention:
 - **Setup:** VS Code first, then Linux, macOS or Windows. Recommend the latest Ubuntu LTS.
   Until the merge below is done, WSL is the only Windows path. After it, WSL and native
   Windows (Git Bash, MSYS2) are equal in the code and the docs.
-- **No config file needed:** `apply` asks for the git name and email if they are unset. An
-  optional config file holds only `profile` and `orgs` (see the merge below).
+- **No config file needed:** `apply` asks for the git name and email if they are unset and
+  stores them in `~/.gitconfig`. The optional `~/.config/shellenv/config.toml` holds only
+  `profile` and `[[orgs]]` (`url`, `email`); other keys are an error (no `name`,
+  `personal_email`, `shell`). There is no `init` command: the file format is documented in
+  README.md and `reference.md#config-file`.
+  - A profile (`templates/profiles/<name>/`) appends `shell.sh`, `gitconfig` and
+    `starship.toml` to shellenv's bashrc, git config and starship.toml, and writes `mise.toml`
+    to `~/.config/mise/conf.d/shellenv-profile.toml` and `direnv.toml` to
+    `~/.config/direnv/direnv.toml`.
+  - Each org gets `~/.gitconfig-org-<name>` and an `includeIf "hasconfig:remote.*.url:..."`
+    in a block marked `shellenv orgs` at the **end** of `~/.gitconfig`. Not in the managed
+    `~/.config/git/config`: git reads `~/.gitconfig` later, its `user.email` would win.
+    `apply` moves the block back to the end, `doctor` warns. Needs git 2.36.
+  - Profile and org files the config no longer asks for are removed like `retiredConfigs`
+    (`droppedConfigs`, found through the install cache); `uninstall` removes them all.
 - **`~/.bashrc` belongs to the user.** shellenv writes `~/.config/shellenv/bashrc` and adds
   one marked block at the **top** of `~/.bashrc` (at the end, non-interactive shells would
   miss `PATH`). A legacy managed `~/.bashrc` is migrated (`bashrc.go`).

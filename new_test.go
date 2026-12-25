@@ -376,13 +376,16 @@ func TestParseMiseToolsOS(t *testing.T) {
 	data := []byte(`[tools]
 bat = "0.26.1"
 eza = { version = "0.23.5", os = ["linux"] }
+"github:atuinsh/atuin" = "18.26.0"
+tmux = { version = "3.8", os = ["linux", "macos"] }
 `)
 	for _, tc := range []struct {
 		os   string
 		want string
 	}{
-		{"linux", "bat@0.26.1 eza@0.23.5"},
-		{miseOS("darwin"), "bat@0.26.1"},
+		{"linux", "bat@0.26.1 eza@0.23.5 github:atuinsh/atuin@18.26.0 tmux@3.8"},
+		{miseOS("darwin"), "bat@0.26.1 github:atuinsh/atuin@18.26.0 tmux@3.8"},
+		{"windows", "bat@0.26.1 github:atuinsh/atuin@18.26.0"},
 	} {
 		tools, err := parseMiseTools(data, tc.os)
 		if err != nil {
@@ -398,7 +401,7 @@ eza = { version = "0.23.5", os = ["linux"] }
 	}
 }
 
-// The embedded template has no OS-specific tools: macOS gets the same set.
+// macOS gets the same tools as Linux (tmux is only left out on Windows).
 func TestBaseToolsMacOS(t *testing.T) {
 	data, err := templatesFS.ReadFile("templates/mise/shellenv.toml")
 	if err != nil {

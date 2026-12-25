@@ -24,6 +24,8 @@ test -f "$HOME/.config/shellenv/bashrc"
 # The new interactive shell has the tools.
 tools="starship atuin fzf micro rg fd prek betterleaks gh"
 bash -ic "command -v $tools && alias ll" </dev/null
+# They run (a binary built for a newer glibc fails here).
+for t in $tools; do bash -ic "$t --version" </dev/null >/dev/null || { echo "$t does not run"; exit 1; }; done
 
 # A second apply changes nothing.
 shellenv apply </dev/null >"$HOME/apply2.log" 2>&1 || { cat "$HOME/apply2.log"; exit 1; }

@@ -5,10 +5,14 @@
 # Exact versions, bumped by Renovate (renovate.json5). Every merge to main is
 # released, and `shellenv update` brings the new versions to your machine.
 [tools]
-starship = "1.27.0"
-atuin = "18.24.8"
-tmux = "3.8"
-ripgrep = "15.2.0"
+starship = "1.28.0"
+# From atuin's GitHub releases: mise's default for atuin (aqua) knows no Intel
+# Mac and no Windows arm64 build, which atuin has. On Linux the static musl
+# build, like aqua: the default glibc build needs glibc 2.39 (Ubuntu 24.04).
+"github:atuinsh/atuin" = { version = "18.26.0", platforms = { linux-x64 = { asset_pattern = "atuin-x86_64-unknown-linux-musl.tar.gz" }, linux-arm64 = { asset_pattern = "atuin-aarch64-unknown-linux-musl.tar.gz" } } }
+# tmux has no Windows builds.
+tmux = { version = "3.8", os = ["linux", "macos"] }
+ripgrep = "16.0.0"
 fd = "10.5.2"
 fzf = "0.75.0"
 micro = "2.0.15"

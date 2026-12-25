@@ -111,7 +111,10 @@ func runMise(command string) error {
 // only cost disk space, so they are reported, not fatal.
 // retiredMiseTools were in the base set once. prune removes their old
 // installs, too; mise keeps versions a project or `mise use -g` still asks for.
-var retiredMiseTools = []string{"zoxide", "tealdeer", "bat"}
+var retiredMiseTools = []string{
+	"zoxide", "tealdeer", "bat",
+	"atuin", // now github:atuinsh/atuin
+}
 
 func pruneOldVersions() {
 	tools, err := baseMiseTools()

@@ -27,7 +27,7 @@ func getVersion() string {
 	return "dev"
 }
 
-const usage = `shellenv: a shell environment for Linux and WSL.
+const usage = `shellenv: a shell environment for Linux, macOS and WSL.
 
 Usage:
   shellenv diff       Show what apply would change
@@ -182,6 +182,20 @@ func runApplyOrDiff(command string, args []string) int {
 	}
 	fmt.Println("🎉 Apply complete!")
 	fmt.Println()
+	// E.g. Homebrew's installer tells bash users to create a ~/.bash_profile
+	// with only `brew shellenv`: then a new macOS Terminal has none of the
+	// setup, and shellenv isn't even on the PATH there to say so.
+	if name, loads := bashLoginFile(homeDir); name != "" && !loads {
+		warnBashLoginFile(&doctor{}, name)
+		fmt.Println()
+	}
+	// A new Mac starts zsh: the setup is for bash.
+	if login := loginShell(); filepath.Base(login) != "bash" {
+		if bashPath := allowedBash(); bashPath != "" {
+			fmt.Printf("ℹ️  Your login shell is %s, but shellenv sets up bash. Make bash your login shell:\n", login)
+			fmt.Printf("     chsh -s %s\n\n", bashPath)
+		}
+	}
 	fmt.Println("Open a new terminal to use it. Then:")
 	fmt.Println("   shellenv tips     what the new shell can do")
 	fmt.Println("   shellenv doctor   check the setup")

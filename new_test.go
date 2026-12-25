@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -784,5 +785,51 @@ func TestBashProfile(t *testing.T) {
 	}
 	if _, err := os.Stat(p); !os.IsNotExist(err) {
 		t.Error("~/.bash_profile created although ~/.profile exists")
+	}
+}
+
+func TestMacBashCompletionFix(t *testing.T) {
+	files := func(names ...string) func(string) bool {
+		return func(name string) bool {
+			return slices.Contains(names, name)
+		}
+	}
+	const v1, v2 = "bash_completion", "profile.d/bash_completion.sh"
+	for _, tc := range []struct {
+		login string
+		files []string
+		fix   string
+	}{
+		{"/bin/bash", nil, "brew install bash-completion"},
+		{"/bin/bash", []string{v1}, ""},
+		{"/bin/bash", []string{v2}, "brew uninstall bash-completion@2 && brew install bash-completion"},
+		{"/opt/homebrew/bin/bash", nil, "brew install bash-completion@2"},
+		{"/opt/homebrew/bin/bash", []string{v2}, ""},
+		{"/usr/local/bin/bash", []string{v1}, ""},
+		{"/bin/zsh", nil, "brew install bash-completion"},
+	} {
+		fix, problem := macBashCompletionFix(tc.login, files(tc.files...))
+		if fix != tc.fix || (fix == "") != (problem == "") {
+			t.Errorf("%s %v: fix %q, problem %q; want fix %q", tc.login, tc.files, fix, problem, tc.fix)
+		}
+	}
+}
+
+// bash reads only the first login file that exists; apply and doctor warn
+// when it does not load ~/.bashrc (Homebrew's installer suggests a
+// ~/.bash_profile with only `brew shellenv`).
+func TestBashLoginFile(t *testing.T) {
+	home := t.TempDir()
+	if name, _ := bashLoginFile(home); name != "" {
+		t.Errorf("empty home: %q", name)
+	}
+	mustWrite(t, filepath.Join(home, ".profile"), "[ -f ~/.bashrc ] && . ~/.bashrc\n")
+	mustWrite(t, filepath.Join(home, ".bash_profile"), `eval "$(/opt/homebrew/bin/brew shellenv)"`+"\n")
+	if name, loads := bashLoginFile(home); name != ".bash_profile" || loads {
+		t.Errorf("brew-only .bash_profile: %q, %v", name, loads)
+	}
+	mustWrite(t, filepath.Join(home, ".bash_profile"), bashProfile)
+	if name, loads := bashLoginFile(home); name != ".bash_profile" || !loads {
+		t.Errorf("shellenv's .bash_profile: %q, %v", name, loads)
 	}
 }

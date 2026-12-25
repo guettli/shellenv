@@ -7,9 +7,9 @@ changes his mind; then update this file in the same pull request.
 ## Who it is for
 
 Datacenter ops colleagues who know only Windows. shellenv gets them to the command line, git,
-automation and CI/CD, through WSL and VS Code. guettli/dotfiles is Thomas's own setup;
-shellenv is the fork for colleagues. Both change `~/.bashrc` and manage `~/.config/git/config`,
-so only one may run on a machine.
+automation and CI/CD, through VS Code and WSL or Git Bash. Until the merge below is done,
+guettli/dotfiles is Thomas's own setup and shellenv the fork for colleagues. Both change
+`~/.bashrc` and manage `~/.config/git/config`, so only one may run on a machine.
 
 ## Docs style
 
@@ -34,8 +34,10 @@ so only one may run on a machine.
 
 Do not add, and do not mention:
 
-- zsh (bash only; saying that macOS starts zsh and shellenv sets up bash is fine)
-- direnv (mise loads `.env`), lazygit (never mention it), PowerShell
+- zsh (bash only; saying that macOS starts zsh and shellenv sets up bash is fine). Decided
+  again for the merge: dotfiles' zsh support is not ported.
+- direnv (mise loads `.env`; it exists only in profile `guettli`, never in the base tools or
+  the docs), lazygit (never mention it), PowerShell
 - zoxide, tealdeer, bat (removed completely; use `code file` to look at a file)
 - a vim page ("pros use vi" is an outdated myth)
 - a proxy section, tmux in Linux basics, a "trusted certificates" row
@@ -46,9 +48,11 @@ Do not add, and do not mention:
 
 ## Decisions
 
-- **Setup:** VS Code first, then Linux, macOS (nice to have, less tested) or Windows via WSL
-  (the only Windows path). Recommend the latest Ubuntu LTS.
-- **No config file:** `apply` asks for the git name and email if they are unset.
+- **Setup:** VS Code first, then Linux, macOS or Windows. Recommend the latest Ubuntu LTS.
+  Until the merge below is done, WSL is the only Windows path. After it, WSL and native
+  Windows (Git Bash, MSYS2) are equal in the code and the docs.
+- **No config file needed:** `apply` asks for the git name and email if they are unset. An
+  optional config file holds only `profile` and `orgs` (see the merge below).
 - **`~/.bashrc` belongs to the user.** shellenv writes `~/.config/shellenv/bashrc` and adds
   one marked block at the **top** of `~/.bashrc` (at the end, non-interactive shells would
   miss `PATH`). A legacy managed `~/.bashrc` is migrated (`bashrc.go`).
@@ -94,21 +98,37 @@ the end. Thomas decided:
   holds `profile` and `orgs` (a work email per git forge organization).
 - Profile `guettli` (Thomas's personal settings) stays in the repo. direnv moves from the base
   tools into this profile.
-- Not decided yet: zsh, and native Windows (Git Bash, MSYS2) in the docs. Ask before porting.
+- zsh is dropped. Native Windows (Git Bash, MSYS2) is supported, equal to WSL in code and docs.
 
 One pull request after the other, each reviewed, CI green, squash-merged:
 
-1. Release like dotfiles: Windows builds, build provenance, install with
-   `mise use -g github:guettli/shellenv` (install.sh stays for Linux and WSL), actionlint.
-2. macOS: code paths, Intel and Apple Silicon CI, `test/macos.sh`.
-3. Windows: code paths, CI (Git Bash, MSYS2), `test/windows.sh`.
-4. Tools: versions, atuin from GitHub releases, tmux only on Linux and macOS.
+1. Tools first: versions as in dotfiles, atuin from its GitHub releases (aqua has no Intel Mac
+   and no Windows arm64 build), tmux only on Linux and macOS. Otherwise `mise install` fails
+   in the macOS and Windows CI of the next steps.
+2. Release and update like dotfiles: Windows builds (zip), build provenance, an install job
+   per OS, actionlint, a Windows `go test` job. Install with
+   `mise use -g github:guettli/shellenv`; install.sh stays for Linux, WSL and macOS.
+   `update.go` detects how shellenv was installed (`mise upgrade` for mise installs,
+   `minimum_release_age`, the zip and mise's junction on Windows), like dotfiles'
+   `installedWith` and `updateWithMise`.
+3. macOS: code paths, Intel and Apple Silicon CI, `test/macos.sh`.
+4. Windows: code paths, CI (Git Bash, MSYS2), `test/windows.sh`.
 5. Optional config with profiles and orgs.
-6. Take over a dotfiles install: `shellenv apply` imports its config and replaces its files.
-7. Last dotfiles release: `dotfiles update` switches to shellenv (the sandbox fleet runs
-   `dotfiles apply` from a timer with `profile = "guettli"`: check one sandbox first). Then
-   archive dotfiles.
-8. Docs: Setup for macOS (and Windows, if decided).
+6. Take over a dotfiles install with `shellenv apply`:
+   - name and `personal_email` go to `~/.gitconfig`; `shell = "zsh"` gets bash, with a note
+   - `~/.bashrc.local` and `~/.config/shell/local.sh` keep working (dotfiles told users to put
+     their settings there)
+   - remove dotfiles' files: `~/.config/mise/conf.d/dotfiles.toml` (else tools are pinned
+     twice), `~/.config/shell/{common,profile}.sh`, `~/.config/git/profile`,
+     `~/.config/direnv/direnv.toml`, `~/.gitconfig-org-*` (shellenv writes its own),
+     `~/.config/dotfiles/config.toml` (imported), the zsh files; use
+     `~/.local/state/dotfiles/installed_cache` to tell unmodified files apart
+   - an e2e test: install the latest dotfiles, then `shellenv apply`, then `doctor` is clean
+7. Last dotfiles release: `dotfiles update` switches to shellenv for every install method
+   (`github:` and `go:` via mise, `~/.local/bin/dotfiles`). The sandbox fleet runs dotfiles from
+   a timer with `profile = "guettli"`: switch the timer unit in the infra repo to shellenv too,
+   after checking one sandbox. Then archive dotfiles.
+8. Docs: Setup for macOS and native Windows.
 
 ## Workflow
 

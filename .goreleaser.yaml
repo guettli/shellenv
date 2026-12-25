@@ -1,12 +1,13 @@
 version: 2
 
-# install.sh and `shellenv update` download shellenv_<os>_<arch>.tar.gz.
+# install.sh and `shellenv update` download shellenv_<os>_<arch>.tar.gz
+# (.zip on Windows). mise installs them too: `mise use -g github:guettli/shellenv`.
 project_name: shellenv
 
 builds:
   - env:
       - CGO_ENABLED=0
-    goos: [linux, darwin]
+    goos: [linux, darwin, windows]
     goarch: [amd64, arm64]
     ldflags:
       - -s -w -X main.version={{ .Tag }}
@@ -16,6 +17,9 @@ archives:
     # No version in the name: install.sh downloads
     # releases/latest/download/shellenv_<os>_<arch>.tar.gz
     name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: [zip]
     files:
       - LICENSE
       - README.md

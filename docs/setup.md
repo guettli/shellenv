@@ -97,6 +97,16 @@ shellenv tips     # what your new shell can do
 shellenv doctor   # check the setup; it prints a fix for each problem
 ```
 
+Do you use [mise](https://mise.jdx.dev/) already? Then you can install shellenv with it instead
+of the script above:
+
+```bash
+mise use -g github:guettli/shellenv
+mise exec -- shellenv apply
+```
+
+Later, `shellenv update` updates shellenv. It uses mise if mise installed it.
+
 ## Installed by the OS, not by mise { #os-packages }
 
 mise installs command line tools in your home directory. Some programs belong to the operating

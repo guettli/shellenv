@@ -14,6 +14,15 @@ curl -fsSL https://raw.githubusercontent.com/guettli/shellenv/main/install.sh | 
 
 Then open a new terminal and run `shellenv tips` and `shellenv doctor`.
 
+Do you use [mise](https://mise.jdx.dev/) already? Then you can install shellenv with it instead:
+
+```bash
+mise use -g github:guettli/shellenv
+mise exec -- shellenv apply
+```
+
+`shellenv update` updates shellenv the same way it was installed.
+
 You get [Starship](https://starship.rs/) (prompt), [Atuin](https://atuin.sh/) (Ctrl-R),
 [fzf](https://github.com/junegunn/fzf), [ripgrep](https://github.com/BurntSushi/ripgrep),
 [fd](https://github.com/sharkdp/fd), [gh](https://cli.github.com/),

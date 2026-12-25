@@ -8,6 +8,8 @@
 # with Go. mise.exe must be on PATH (like after `winget install jdx.mise`).
 # E2E_LOGIN_SHELL: the user's login shell, if it is not bash (zsh on a new
 # Mac): shellenv sets up bash and says how to switch.
+# E2E_CONFIG=profile-org: with ~/.config/shellenv/config.toml (profile
+# guettli and an org).
 set -eux
 
 rc="$HOME/.bashrc"
@@ -17,6 +19,18 @@ printf '# my old rc file\nalias old=yes\n' >"$rc"
 # A file of the user which shellenv replaces: it goes to the backup.
 mkdir -p "$HOME/.config"
 printf '# my starship\n' >"$HOME/.config/starship.toml"
+config=
+if [ "${E2E_CONFIG:-}" = profile-org ]; then
+    config=1
+    mkdir -p "$HOME/.config/shellenv"
+    cat >"$HOME/.config/shellenv/config.toml" <<'EOF'
+profile = "guettli"
+
+[[orgs]]
+url = "github.com/acme"
+email = "me@acme.example"
+EOF
+fi
 
 # A new terminal starts with this PATH: no ~/.local/bin or mise shims, the
 # bashrc adds them (on Windows mise.exe is on it, like after winget).
@@ -97,7 +111,7 @@ shellenv apply </dev/null >"$HOME/apply2.log" 2>&1 || { cat "$HOME/apply2.log"; 
 cat "$HOME/apply2.log"
 # (Generated completions may come only now: the first kubectl start can take
 # longer than apply waits, e.g. on a fresh Windows runner.)
-if grep '✅ Applied\|✅ Added\|is yours\|fixed mode' "$HOME/apply2.log" | grep -v completions; then exit 1; fi
+if grep '✅ Applied\|✅ Added\|✅ Updated\|✅ Removed\|is yours\|fixed mode\|🗑' "$HOME/apply2.log" | grep -v completions; then exit 1; fi
 
 # diff shows nothing to change after apply.
 shellenv diff >"$HOME/diff.log" 2>&1 || { cat "$HOME/diff.log"; exit 1; }
@@ -146,6 +160,23 @@ PATH=$term_path bash "$newshell" "git -C '$repo' commit -q -m hello" </dev/null
 test -f "$repo/.git/pre-commit.ran"
 test -f "$repo/.git/commit-msg.ran"
 
+if [ -n "$config" ]; then
+    # Profile guettli: direnv (a tool of the profile) is hooked into the new
+    # shell, and its files are there.
+    PATH=$term_path bash "$newshell" 'command -v direnv | grep -q /installs/ && declare -F _direnv_hook' </dev/null
+    grep -q '^\[direnv\]' "$HOME/.config/starship.toml"
+    grep -q hide_env_diff "$HOME/.config/direnv/direnv.toml"
+    grep -q conflict-overview "$HOME/.config/git/config"
+    # The org: its repositories commit with the work email, others not.
+    test "$(git -C "$repo" config user.email)" = ci@example.com
+    git -C "$repo" remote add origin git@github.com:acme/project.git
+    test "$(git -C "$repo" config user.email)" = me@acme.example
+    git -C "$repo" remote set-url origin https://github.com/acme/project
+    test "$(git -C "$repo" config user.email)" = me@acme.example
+    git -C "$repo" remote remove origin
+fi
+if [ -z "$config" ] && grep direnv "$HOME/.config/starship.toml" "$HOME/.config/shellenv/bashrc"; then exit 1; fi
+
 shellenv doctor >"$HOME/doctor.log" 2>&1 || true
 cat "$HOME/doctor.log"
 # doctor recognizes shellenv's mise config in the path mise reports (on
@@ -155,6 +186,14 @@ if [ -n "$windows" ]; then
     grep -q 'where shellenv writes' "$HOME/doctor.log"
     # No Unix-only advice.
     if grep -E 'chsh|apt-get|dnf |brew |sudo|getent|mise\.run' "$HOME/doctor.log"; then exit 1; fi
+fi
+if [ -n "$config" ]; then
+    grep -q 'work emails for 1 org' "$HOME/doctor.log"
+    # Without the org, apply removes its file and the block in ~/.gitconfig.
+    printf 'profile = "guettli"\n' >"$HOME/.config/shellenv/config.toml"
+    shellenv apply </dev/null
+    test ! -e "$HOME/.gitconfig-org-acme"
+    if grep -q 'shellenv orgs' "$HOME/.gitconfig"; then exit 1; fi
 fi
 shellenv tips >/dev/null
 
@@ -166,6 +205,12 @@ if grep -q 'shellenv' "$rc"; then exit 1; fi
 grep -q '# my starship' "$HOME/.config/starship.toml"
 test ! -e "$HOME/.config/shellenv/bashrc"
 test ! -e "$HOME/.config/git/config"
+if [ -n "$config" ]; then
+    test ! -e "$HOME/.config/direnv/direnv.toml"
+    test ! -e "$HOME/.config/mise/conf.d/shellenv-profile.toml"
+    # The config is the user's file.
+    test -f "$HOME/.config/shellenv/config.toml"
+fi
 # ... and the ~/.bash_profile apply created.
 if [ -n "$mac$windows" ]; then test ! -e "$HOME/.bash_profile"; fi
 echo "e2e OK"

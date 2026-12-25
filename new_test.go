@@ -491,7 +491,7 @@ func TestRemoveRetired(t *testing.T) {
 			body = "mine\n"
 		}
 		mustWrite(t, c.Destination, body)
-		if err := removeRetired(home, cacheDir, "apply"); err != nil {
+		if err := removeRetired(cacheDir, "apply", retiredConfigs(home)); err != nil {
 			t.Fatal(err)
 		}
 		_, err := os.Stat(c.Destination)
@@ -753,7 +753,7 @@ func TestPassthroughHook(t *testing.T) {
 // Every managed file has its own cache baseline.
 func TestManagedConfigsUniqueCache(t *testing.T) {
 	seen := map[string]string{}
-	for _, c := range managedConfigs(t.TempDir()) {
+	for _, c := range managedConfigs(t.TempDir(), UserConfig{Profile: "guettli", Orgs: []OrgConfig{{Name: "a"}, {Name: "b"}}}) {
 		k := cacheFileFor(c, "cache")
 		if other, ok := seen[k]; ok {
 			t.Errorf("%s and %s share the cache file %s", c.Destination, other, k)

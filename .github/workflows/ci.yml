@@ -73,6 +73,11 @@ jobs:
       matrix:
         # 22.04: an older glibc (2.35), catches tools that need a newer one.
         image: ["ubuntu:24.04", "ubuntu:22.04", "fedora:43"]
+        config: [""]
+        include:
+          # With ~/.config/shellenv/config.toml: profile guettli and an org.
+          - image: "ubuntu:24.04"
+            config: "profile-org"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container: ${{ matrix.image }}
@@ -95,6 +100,8 @@ jobs:
           cache: false
       - run: go build -buildvcs=false -o /tmp/shellenv .
       - run: SHELLENV_BINARY=/tmp/shellenv sh test/e2e.sh
+        env:
+          E2E_CONFIG: ${{ matrix.config }}
 
   e2e-windows:
     # Coworkers on native Windows: the README install in Git Bash and in

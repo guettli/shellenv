@@ -38,6 +38,11 @@ type Config struct {
 	EditHint string
 	// Data is the template data; nil means the default TemplateData.
 	Data any
+	// Extra is a profile file appended to Source before rendering.
+	Extra string
+	// Forget (dropped files only): another managed file has the same
+	// destination now. Only the cache entry goes, the file stays.
+	Forget bool
 }
 
 // TemplateData is what the templates can use.
@@ -47,7 +52,7 @@ type TemplateData struct {
 
 // runMise installs the tools declared in mise's config. On diff it only reports
 // what is missing; on apply it runs `mise install` (idempotent).
-func runMise(command string) error {
+func runMise(command, profile string) error {
 	if _, err := exec.LookPath("mise"); err != nil {
 		return fmt.Errorf("mise not found on PATH — install it first: https://mise.jdx.dev/getting-started.html")
 	}
@@ -58,7 +63,7 @@ func runMise(command string) error {
 		}
 	}
 	if command == "diff" {
-		tools, err := baseMiseTools()
+		tools, err := miseTools(profile)
 		if err != nil {
 			return fmt.Errorf("could not read base tool list: %w", err)
 		}
@@ -101,7 +106,7 @@ func runMise(command string) error {
 		return fmt.Errorf("mise install failed: %w", err)
 	}
 	fmt.Println("✅ mise tools installed!")
-	pruneOldVersions()
+	pruneOldVersions(profile)
 	return nil
 }
 
@@ -116,8 +121,8 @@ var retiredMiseTools = []string{
 	"atuin", // now github:atuinsh/atuin
 }
 
-func pruneOldVersions() {
-	tools, err := baseMiseTools()
+func pruneOldVersions(profile string) {
+	tools, err := miseTools(profile)
 	if err != nil {
 		return
 	}
@@ -153,6 +158,23 @@ func baseMiseTools() ([]miseTool, error) {
 		return nil, err
 	}
 	return parseMiseTools(data, miseOS(runtime.GOOS))
+}
+
+// miseTools are the base tools plus the tools of the profile.
+func miseTools(profile string) ([]miseTool, error) {
+	tools, err := baseMiseTools()
+	if err != nil {
+		return nil, err
+	}
+	data, err := templatesFS.ReadFile(profilesDir + "/" + profile + "/mise.toml")
+	if profile == "" || err != nil {
+		return tools, nil
+	}
+	more, err := parseMiseTools(data, miseOS(runtime.GOOS))
+	if err != nil {
+		return nil, err
+	}
+	return append(tools, more...), nil
 }
 
 // miseOS maps a GOOS to the name mise uses in a tool's `os` option.
@@ -286,6 +308,13 @@ func renderConfig(config Config, data any) ([]byte, error) {
 	contentBytes, err := templatesFS.ReadFile(config.Source)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read embedded file: %w", err)
+	}
+	if config.Extra != "" {
+		extra, err := templatesFS.ReadFile(config.Extra)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read embedded file: %w", err)
+		}
+		contentBytes = append(append(contentBytes, '\n'), extra...)
 	}
 
 	tmpl, err := template.New(filepath.Base(config.Source)).Parse(string(contentBytes))

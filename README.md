@@ -67,6 +67,24 @@ You get [Starship](https://starship.rs/) (prompt), [Atuin](https://atuin.sh/) (C
 
 It changes only your user account. It needs no root, and `shellenv uninstall` undoes it.
 
+## Configuration
+
+You don't need any. Your git name and email are in `~/.gitconfig`; `shellenv apply` asks for
+them if git does not know them yet.
+
+A work email for the repositories of your company's organization? Write
+`~/.config/shellenv/config.toml`, then run `shellenv apply`:
+
+```toml
+[[orgs]]
+url   = "github.com/your-company"
+email = "you@your-company.com"
+```
+
+The file holds only `[[orgs]]` (one table per organization) and `profile` (personal settings
+from [`templates/profiles`](templates/profiles)). See the
+[reference](https://guettli.github.io/shellenv/reference/#config-file).
+
 ## Docs
 
 The guide is at **<https://guettli.github.io/shellenv/>**. Start with

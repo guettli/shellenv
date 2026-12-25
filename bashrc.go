@@ -231,15 +231,21 @@ func removeBashrcBlock(homeDir, cacheDir string) error {
 // cutBlock removes the shellenv block, and the empty line withBlock put
 // after it.
 func cutBlock(b []byte) ([]byte, bool) {
-	start := bytes.Index(b, []byte(bashrcBlockStart))
+	return cutMarked(b, bashrcBlockStart, bashrcBlockEnd)
+}
+
+// cutMarked removes the lines from startMarker to endMarker, and up to two
+// newlines after them.
+func cutMarked(b []byte, startMarker, endMarker string) ([]byte, bool) {
+	start := bytes.Index(b, []byte(startMarker))
 	if start < 0 {
 		return b, false
 	}
-	end := bytes.Index(b[start:], []byte(bashrcBlockEnd))
+	end := bytes.Index(b[start:], []byte(endMarker))
 	if end < 0 {
 		return b, false
 	}
-	end += start + len(bashrcBlockEnd)
+	end += start + len(endMarker)
 	if end < len(b) && b[end] == '\n' {
 		end++
 	}

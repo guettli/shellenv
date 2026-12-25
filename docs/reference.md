@@ -57,7 +57,7 @@ email = "you@your-company.com"
 | Key | What it does |
 | --- | --- |
 | `profile` | Adds the settings of a profile in [`templates/profiles`](https://github.com/guettli/shellenv/tree/main/templates/profiles). `guettli` holds Thomas's personal settings: you probably don't want them |
-| `[[orgs]]` | `url` is the host and the organization (or group), `email` your work email there. Needs git 2.36 or newer |
+| `[[orgs]]` | `url` is the host and the organization (or group), not a repository. `email` is your work email there. Needs git 2.36 or newer |
 
 Other keys are an error, so a typo does not go unnoticed. For each org, `apply` writes
 `~/.gitconfig-org-<name>` with the email, and a block marked `shellenv orgs` at the end of

@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -100,7 +101,9 @@ func droppedConfigs(homeDir, cacheDir string, cfg UserConfig, managed []Config) 
 		files, _ := os.ReadDir(filepath.Join(cacheDir, filepath.FromSlash(profilesDir), p.Name()))
 		for _, f := range files {
 			dest := profileOwnFile(homeDir, f.Name())
-			if dest == "" || p.Name() == cfg.Profile {
+			// Keep the current profile's files, unless the repo dropped the file
+			// from the profile.
+			if dest == "" || (p.Name() == cfg.Profile && slices.Contains(profileFiles(p.Name()), f.Name())) {
 				continue
 			}
 			c := Config{Source: profilesDir + "/" + p.Name() + "/" + f.Name(), Destination: dest}
@@ -110,12 +113,13 @@ func droppedConfigs(homeDir, cacheDir string, cfg UserConfig, managed []Config) 
 	}
 	keep := map[string]bool{}
 	for _, o := range cfg.Orgs {
-		keep[o.Name] = true
+		// Lower case: on Windows and macOS, acme and Acme are the same file.
+		keep[strings.ToLower(o.Name)] = true
 	}
 	orgs, _ := filepath.Glob(filepath.Join(cacheDir, filepath.FromSlash(orgSource)) + "-*")
 	for _, m := range orgs {
 		name := strings.TrimPrefix(filepath.Base(m), filepath.Base(orgSource)+"-")
-		if keep[name] {
+		if keep[strings.ToLower(name)] {
 			continue
 		}
 		dropped = append(dropped, orgConfig(homeDir, OrgConfig{Name: name}))

@@ -60,16 +60,19 @@ if [[ $- == *i* ]]; then
     HISTFILESIZE=20000
     HISTCONTROL=ignoreboth
 
+    # mise puts the tools of a project's mise.toml on PATH and loads its
+    # [env] (for example `_.file = ".env"`) when you cd into the project.
+    # First: it puts the tools on PATH. The shims directory above is mise's
+    # on Linux and macOS only (Windows: %LOCALAPPDATA%\mise), so without this
+    # atuin and starship are not found there.
+    if command -v mise >/dev/null; then
+        eval "$(mise activate bash)"
+    fi
     if command -v atuin >/dev/null; then
         eval "$(atuin init bash --disable-up-arrow)"
     fi
     if command -v starship >/dev/null; then
         eval "$(starship init bash)"
-    fi
-    # mise puts the tools of a project's mise.toml on PATH and loads its
-    # [env] (for example `_.file = ".env"`) when you cd into the project.
-    if command -v mise >/dev/null; then
-        eval "$(mise activate bash)"
     fi
 
     if command -v fzf >/dev/null; then
@@ -119,7 +122,7 @@ if [[ $- == *i* ]]; then
     # Copy to / paste from the clipboard: `cat file | toClipboard`
     toClipboard() {
         if command -v clip.exe >/dev/null; then
-            clip.exe # WSL: the Windows clipboard
+            clip.exe # WSL, Git Bash, MSYS2: the Windows clipboard
         elif [ -n "$WAYLAND_DISPLAY" ] && command -v wl-copy >/dev/null; then
             wl-copy
         elif command -v xclip >/dev/null; then

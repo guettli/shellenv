@@ -57,7 +57,7 @@ func TestInstallScriptLeftover(t *testing.T) {
 	if err := os.WriteFile(local, nil, 0755); err != nil {
 		t.Fatal(err)
 	}
-	if p, fix := installScriptLeftover(home, miseExe); !strings.Contains(p, "second shellenv") || fix != "rm "+local {
+	if p, fix := installScriptLeftover(home, miseExe); !strings.Contains(p, "second shellenv") || fix != "rm "+shellPath(local) {
 		t.Errorf("running from mise: got %q, %q", p, fix)
 	}
 	// install.sh's program is the normal install.

@@ -1,17 +1,19 @@
 #!/bin/sh
-# Run a script on a fresh macOS machine (a GitHub Actions runner, workflow
-# .github/workflows/macos.yml) and print its output. test/macos.sh calls this
-# with -o.
+# Run a script on a fresh Windows or macOS machine (a GitHub Actions runner,
+# workflow .github/workflows/windows.yml or macos.yml) and print its output.
+# test/windows.sh and test/macos.sh call this with -o.
 #
-#   test/remote.sh -o macos [-s shell] [-H home] [-a arch] [-b branch] [--ssh] script-file
+#   test/remote.sh -o windows|macos [-s shell] [-H home] [-a arch] [-b branch] [--ssh] script-file
 #   echo 'uname -a' | test/macos.sh -
 #
-# -o        macos
-# -s        the login shell, which runs the script: bash (default, /bin/bash
-#           3.2) or zsh (like a new Mac).
-# -H        home: fresh (default: an empty HOME and only the system PATH, like
-#           a new Mac) or runner.
-# -a        arm64 (default, Apple Silicon) or intel.
+# -o        windows or macos
+# -s        shell. Windows: git-bash (default), msys2, pwsh. macOS: the login
+#           shell, which runs the script: bash (default, /bin/bash 3.2) or zsh
+#           (like a new Mac).
+# -H        home. Windows, MSYS2 only: windows (default, doctor's db_home fix)
+#           or default (/home/<user>). macOS: fresh (default: an empty HOME and
+#           only the system PATH, like a new Mac) or runner.
+# -a        macOS only: arm64 (default, Apple Silicon) or intel.
 # -b        branch to run on (default: the current one; it must be pushed).
 #           $SHELLENV_REF in the script is its commit, so
 #           `mise use -g go "go:github.com/guettli/shellenv@$SHELLENV_REF"` installs it.
@@ -23,7 +25,7 @@
 set -eu
 
 usage() {
-    echo "usage: $0 -o macos [-s shell] [-H home] [-a arch] [-b branch] [--ssh] script-file|-" >&2
+    echo "usage: $0 -o windows|macos [-s shell] [-H home] [-a arch] [-b branch] [--ssh] script-file|-" >&2
     exit 2
 }
 
@@ -39,7 +41,7 @@ while [ $# -gt 0 ]; do
     esac
     case $1 in
     -o)
-        # test/macos.sh sets it.
+        # test/windows.sh and test/macos.sh set it.
         if [ -n "$os" ]; then echo "-o given twice" >&2; exit 2; fi
         os=$2; shift 2 ;;
     -s) shell=$2; shift 2 ;;
@@ -47,7 +49,7 @@ while [ $# -gt 0 ]; do
     -a) arch=$2; shift 2 ;;
     -b) branch=$2; shift 2 ;;
     --ssh) ssh=true; shift ;;
-    -h | --help) sed -n '2,22p' "$0"; exit 0 ;;
+    -h | --help) sed -n '2,24p' "$0"; exit 0 ;;
     -) break ;;
     -*) echo "unknown option $1" >&2; exit 2 ;;
     *) break ;;
@@ -62,6 +64,12 @@ choice() { # name value choices...
     exit 2
 }
 case $os in
+windows)
+    choice -s "${shell:=git-bash}" git-bash msys2 pwsh
+    choice -H "${home:=windows}" windows default
+    if [ -n "$arch" ]; then echo "windows: no -a" >&2; exit 2; fi
+    set -- "$@" -- -f shell="$shell" -f msys2-home="$home"
+    ;;
 macos)
     choice -s "${shell:=bash}" bash zsh
     choice -H "${home:=fresh}" fresh runner

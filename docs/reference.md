@@ -50,7 +50,7 @@ ones.
 | [prek](https://prek.j178.dev/) | Runs the git hooks of a repository |
 | [betterleaks](https://github.com/betterleaks/betterleaks) | Finds secrets before you commit them |
 | [gh](https://cli.github.com/) | The GitHub CLI: pull requests, CI status, see [forges](git.md#forges) |
-| [tmux](additional-tools.md#tmux) | Keeps programs running after you close the terminal |
+| [tmux](additional-tools.md#tmux) | Keeps programs running after you close the terminal. Not on native Windows (Git Bash, MSYS2) |
 
 If `kubectl` is installed (shellenv does not install it), `apply` caches its completion, so
 `kubectl <Tab>` and the short alias `k <Tab>` complete. Run `shellenv apply` again after you

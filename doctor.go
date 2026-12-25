@@ -61,6 +61,7 @@ func runDoctor(args []string) int {
 	}
 	checkInstall(d, homeDir)
 
+	checkWindowsHome(d, homeDir)
 	checkShell(d)
 	checkMise(d)
 	checkManagedFiles(d, homeDir)
@@ -98,7 +99,7 @@ func installScriptLeftover(homeDir, exe string) (problem, fix string) {
 		return "", ""
 	}
 	return fmt.Sprintf("%s is a second shellenv, from install.sh. mise installs shellenv now; remove it:", tildePath(local)),
-		"rm " + local
+		"rm " + shellPath(local)
 }
 
 func finishDoctor(d *doctor) int {
@@ -136,23 +137,33 @@ func allowedBash() string {
 }
 
 func checkShell(d *doctor) {
-	login := loginShell()
-	checkLoginShell(d, login)
-	checkBashCompletion(d, login)
-	// Login shells (ssh, macOS Terminal) read ~/.bash_profile instead of
-	// ~/.bashrc. It must load ~/.bashrc, or the setup is missing there.
+	checkShellProgram(d)
+	// Login shells (ssh, macOS Terminal, Git Bash and MSYS2 terminals) read
+	// ~/.bash_profile instead of ~/.bashrc. It must load ~/.bashrc, or the
+	// setup is missing there.
 	home, _ := os.UserHomeDir()
 	if b, err := os.ReadFile(filepath.Join(home, ".bashrc")); err != nil || !hasBashrcBlock(b) && !isLegacyBashrc(b) {
 		d.warn("shellenv apply", "~/.bashrc does not load shellenv's settings")
 	}
 	name, loads := bashLoginFile(home)
 	if name == "" {
-		d.warn("shellenv apply", "no ~/.bash_profile: login shells (ssh, macOS Terminal) miss the setup")
+		d.warn("shellenv apply", "no ~/.bash_profile: login shells (ssh, macOS Terminal, Git Bash) miss the setup")
 		return
 	}
 	if !loads {
 		warnBashLoginFile(d, name)
 	}
+}
+
+// checkShellProgram checks the login shell and bash-completion.
+func checkShellProgram(d *doctor) {
+	if runtime.GOOS == "windows" {
+		checkShellWindows(d)
+		return
+	}
+	login := loginShell()
+	checkLoginShell(d, login)
+	checkBashCompletion(d, login)
 }
 
 func checkLoginShell(d *doctor, login string) {
@@ -184,7 +195,7 @@ func bashLoginFile(homeDir string) (name string, loadsBashrc bool) {
 // warnBashLoginFile: name is a login file that does not load ~/.bashrc.
 func warnBashLoginFile(d *doctor, name string) {
 	d.warn("echo '[ -f ~/.bashrc ] && . ~/.bashrc' >> ~/"+name,
-		"~/%s does not load ~/.bashrc, so login shells (ssh, macOS Terminal) miss the setup", name)
+		"~/%s does not load ~/.bashrc, so login shells (ssh, macOS Terminal, Git Bash) miss the setup", name)
 }
 
 func checkBashCompletion(d *doctor, login string) {
@@ -267,6 +278,9 @@ func installHint(pkg string) string {
 	if runtime.GOOS == "darwin" {
 		return withHomebrew("brew install " + pkg)
 	}
+	if runtime.GOOS == "windows" {
+		return windowsInstallHint(pkg)
+	}
 	switch {
 	case fileExists("/usr/bin/apt-get"):
 		return "sudo apt-get install " + pkg
@@ -285,7 +299,7 @@ func fileExists(path string) bool {
 
 func checkMise(d *doctor) {
 	if _, err := exec.LookPath("mise"); err != nil {
-		d.warn("curl https://mise.run | sh\nshellenv apply", "mise is not installed")
+		d.warn(installMiseFix(), "mise is not installed")
 		return
 	}
 	tools, err := baseMiseTools()
@@ -308,6 +322,22 @@ func checkMise(d *doctor) {
 	} else {
 		d.ok("all %d tools installed", len(tools))
 	}
+}
+
+// installMiseFix says how to install mise. mise.run has no Windows build.
+func installMiseFix() string {
+	if runtime.GOOS != "windows" {
+		return "curl https://mise.run | sh\nshellenv apply"
+	}
+	if !isMSYS2() {
+		return "winget install jdx.mise   (then open a new terminal from the Start menu)\nshellenv apply"
+	}
+	// MSYS2 does not inherit the Windows PATH by default, so it would not
+	// find the program winget installs. /etc/profile reads MSYS2_PATH_TYPE
+	// before ~/.bash_profile, so it must come from the Windows environment.
+	return "winget install jdx.mise\n" +
+		"setx MSYS2_PATH_TYPE inherit   (MSYS2 then uses the Windows PATH; open a new terminal from the Start menu)\n" +
+		"shellenv apply"
 }
 
 // checkManagedFiles finds managed files which are missing, edited, or out of
@@ -411,4 +441,126 @@ func checkCompletions(d *doctor, homeDir string) {
 		return
 	}
 	d.ok("kubectl completion is set up")
+}
+
+// checkShellWindows: Windows has no login shell (and no chsh). Git Bash and
+// MSYS2 run bash.
+func checkShellWindows(d *doctor) {
+	// From PowerShell, bash may not be on the PATH (Git for Windows only adds
+	// Git\cmd), or it is WSL's: neither says anything about Git Bash.
+	if windowsNativeShell() {
+		d.ok("%s", windowsNativeShellNote)
+		return
+	}
+	if _, err := exec.LookPath("bash"); err != nil {
+		d.warn(installHint("bash"), "bash is not installed")
+		return
+	}
+	d.ok("shell: bash in %s", os.Getenv("MSYSTEM"))
+	if !bashCompletionInstalledWindows() {
+		d.warn(installHint("bash-completion"), "bash-completion is not installed: Tab completes only file names")
+	}
+}
+
+// bashCompletionInstalledWindows: only MSYS2 has a bash-completion package;
+// its /usr/share is a path Go can only reach through cygpath. Git Bash:
+// nothing to do.
+func bashCompletionInstalledWindows() bool {
+	if !isMSYS2() {
+		return true
+	}
+	out, err := exec.Command("cygpath", "-w", "/usr/share/bash-completion/bash_completion").Output()
+	return err != nil || fileExists(strings.TrimSpace(string(out)))
+}
+
+// isMSYS2 reports whether shellenv runs in an MSYS2 shell. Both Git Bash and
+// MSYS2 set MSYSTEM (both may say MINGW64), but only MSYS2 has its package
+// manager pacman in its root. A pacman elsewhere on PATH (C:\msys64\usr\bin
+// in Git Bash) does not count.
+func isMSYS2() bool {
+	if runtime.GOOS != "windows" || os.Getenv("MSYSTEM") == "" {
+		return false
+	}
+	out, err := exec.Command("cygpath", "-w", "/usr/bin/pacman.exe").Output()
+	return err == nil && fileExists(strings.TrimSpace(string(out)))
+}
+
+// checkWindowsHome: shellenv writes below the Windows home (%USERPROFILE%).
+// MSYS2 starts bash with HOME=/home/<user> (db_home: cygwin), which then never
+// reads those files. The MSYS2 runtime passes HOME to shellenv as a Windows
+// path (C:\msys64\home\<user>). Git Bash uses the Windows home.
+func checkWindowsHome(d *doctor, homeDir string) {
+	if runtime.GOOS != "windows" || os.Getenv("HOME") == "" {
+		return
+	}
+	home := wrongWindowsHome(homeDir)
+	if home == "" {
+		d.ok("HOME is %s, where shellenv writes", homeDir)
+		return
+	}
+	d.warn(windowsHomeFix(homeDir), "HOME is %s, but shellenv writes to %s: your shell does not read the files shellenv writes", home, homeDir)
+}
+
+// wrongWindowsHome returns $HOME on Windows if it is not homeDir, the
+// directory shellenv writes to; else "".
+func wrongWindowsHome(homeDir string) string {
+	home := os.Getenv("HOME")
+	if runtime.GOOS != "windows" || home == "" || samePath(home, homeDir) {
+		return ""
+	}
+	return home
+}
+
+// windowsHomeFix: the db_home setting exists only in MSYS2; Git Bash gets
+// another HOME e.g. from HOMEDRIVE/HOMEPATH, setx HOME fixes both.
+func windowsHomeFix(homeDir string) string {
+	setx := "setx HOME \"" + homeDir + "\""
+	copyOld := "Copy what you need from the old HOME (.ssh, .bash_history, ...) to " + homeDir + "."
+	if !isMSYS2() {
+		return "Make the Windows home your HOME, then open a new terminal:\n    " + setx + "\n" + copyOld
+	}
+	return "MSYS2: make the Windows home your HOME, then open a new terminal:\n" +
+		"    sed -i 's/^db_home:.*/db_home: windows/' /etc/nsswitch.conf\n" +
+		"or: " + setx + "\n" + copyOld
+}
+
+// windowsNativeShell reports whether shellenv runs in PowerShell or cmd, not
+// in Git Bash or MSYS2 (they set MSYSTEM). shellenv doesn't configure those.
+func windowsNativeShell() bool {
+	return runtime.GOOS == "windows" && os.Getenv("MSYSTEM") == ""
+}
+
+const windowsNativeShellNote = "shellenv sets up bash, not PowerShell or cmd: use it in Git Bash or an MSYS2 terminal"
+
+// samePath compares Windows paths: case-insensitive, / or \.
+func samePath(a, b string) bool {
+	clean := func(p string) string {
+		return strings.TrimRight(strings.ToLower(strings.ReplaceAll(p, `\`, "/")), "/")
+	}
+	return clean(a) == clean(b)
+}
+
+// shellPath writes a path for a command the user runs in bash: Git Bash
+// and MSYS2 take C:/Users/me, but C:\Users\me loses its backslashes.
+func shellPath(p string) string {
+	if runtime.GOOS == "windows" {
+		return filepath.ToSlash(p)
+	}
+	return p
+}
+
+func windowsInstallHint(pkg string) string {
+	switch pkg {
+	case "git", "bash":
+		// Git for Windows brings bash (Git Bash). It reads
+		// ~/.config/git/config below the Windows home, like the native
+		// tools do; MSYS2's git uses the MSYS2 HOME.
+		return "winget install Git.Git"
+	case "meld":
+		return "winget install Meld.Meld"
+	}
+	if isMSYS2() {
+		return "pacman -S " + pkg + "   (MSYS2)"
+	}
+	return "install " + pkg + " (MSYS2: pacman -S " + pkg + ")"
 }

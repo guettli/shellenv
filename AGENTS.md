@@ -7,7 +7,7 @@ changes his mind; then update this file in the same pull request.
 ## Who it is for
 
 Datacenter ops colleagues who know only Windows. shellenv gets them to the command line, git,
-automation and CI/CD, through VS Code and WSL or Git Bash. Until the merge below is done,
+automation and CI/CD, through VS Code and WSL or native Windows. Until the merge below is done,
 guettli/dotfiles is Thomas's own setup and shellenv the fork for colleagues. Both change
 `~/.bashrc` and manage `~/.config/git/config`, so only one may run on a machine.
 
@@ -75,7 +75,7 @@ Do not add, and do not mention:
 - **Git config:** `main` as default branch, `push.autoSetupRemote = true`, meld as
   `diff.tool` and `merge.tool` (meld is not installed; `doctor` warns).
 - **Editor:** `code --wait` in the VS Code terminal, otherwise micro, otherwise nano.
-- **tmux** is installed and has a section in `additional-tools.md`.
+- **tmux** is installed (not on Windows) and has a section in `additional-tools.md`.
 - **Removed tools** are cleaned up through `retiredConfigs` in `apply.go`.
 - **Infrastructure** (GitOps, Kubernetes, sops, the goals) lives in
   [guettli/boring-infra](https://github.com/guettli/boring-infra) since 2026-12-01, with its
@@ -123,7 +123,10 @@ One pull request after the other, each reviewed, CI green, squash-merged:
      `~/.config/direnv/direnv.toml`, `~/.gitconfig-org-*` (shellenv writes its own),
      `~/.config/dotfiles/config.toml` (imported), the zsh files; use
      `~/.local/state/dotfiles/installed_cache` to tell unmodified files apart
-   - an e2e test: install the latest dotfiles, then `shellenv apply`, then `doctor` is clean
+   - dotfiles' managed `~/.bashrc` is recognized (its header or `installed_cache`) and
+     migrated like shellenv's legacy one, with the shellenv block on top
+   - an e2e test: install the last dotfiles release before step 7 (pinned), then
+     `shellenv apply`, then `doctor` is clean
 7. Last dotfiles release: `dotfiles update` switches to shellenv for every install method
    (`github:` and `go:` via mise, `~/.local/bin/dotfiles`). The sandbox fleet runs dotfiles from
    a timer with `profile = "guettli"`: switch the timer unit in the infra repo to shellenv too,

@@ -85,6 +85,13 @@ The file holds only `[[orgs]]` (one table per organization) and `profile` (perso
 from [`templates/profiles`](templates/profiles)). See the
 [reference](https://guettli.github.io/shellenv/reference/#config-file).
 
+## Coming from dotfiles?
+
+shellenv is the successor of [guettli/dotfiles](https://github.com/guettli/dotfiles).
+`shellenv apply` takes over a dotfiles setup: your config, your `~/.bashrc` and your local
+files. It removes dotfiles itself. See the
+[reference](https://guettli.github.io/shellenv/reference/#coming-from-dotfiles).
+
 ## Docs
 
 The guide is at **<https://guettli.github.io/shellenv/>**. Start with

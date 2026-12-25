@@ -108,6 +108,12 @@ func runApplyOrDiff(command string, args []string) int {
 		fmt.Println("🔍 Diffing shellenv...")
 	}
 
+	cacheDir := cacheDirFor(homeDir)
+	// A machine set up with guettli/dotfiles: its profile and orgs become
+	// shellenv's config (dotfiles.go).
+	dotfiles := newTakeover(homeDir, cacheDir, command)
+	imported := dotfiles.importConfig()
+
 	// The optional config: a broken one stops apply before it writes
 	// anything.
 	cfg, err := loadUserConfig(homeDir)
@@ -115,8 +121,10 @@ func runApplyOrDiff(command string, args []string) int {
 		fmt.Printf("❌ %v\n", err)
 		return 1
 	}
+	if imported != nil {
+		cfg = *imported // diff: what apply would import
+	}
 
-	cacheDir := cacheDirFor(homeDir)
 	hasErrors := false
 
 	gitConfigOK := true
@@ -127,6 +135,13 @@ func runApplyOrDiff(command string, args []string) int {
 	}
 
 	managed := managedConfigs(homeDir, cfg)
+	// Before shellenv writes its files: dotfiles' unchanged ones go, so
+	// shellenv does not back them up as the user's.
+	if err := dotfiles.takeFiles(managed); err != nil {
+		fmt.Printf("❌ Taking over from dotfiles: %v\n", err)
+		hasErrors = true
+		dotfiles.keepConfig = true
+	}
 	for _, config := range managed {
 		if config.Source == gitConfigSource && !gitConfigOK {
 			continue
@@ -174,6 +189,14 @@ func runApplyOrDiff(command string, args []string) int {
 	}
 
 	ensureCompletions(homeDir, command)
+
+	if err := dotfiles.finish(); err != nil {
+		fmt.Printf("❌ Taking over from dotfiles: %v\n", err)
+		hasErrors = true
+	}
+	if dotfiles.failed {
+		hasErrors = true
+	}
 
 	// Tools are declared in ~/.config/mise/conf.d/shellenv.toml (deployed
 	// above). mise decides what is missing and installs it. A failed install

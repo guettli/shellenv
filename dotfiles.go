@@ -87,6 +87,10 @@ func dotfilesCacheDir(homeDir string) string {
 	return filepath.Join(dotfilesStateDir(homeDir), "installed_cache")
 }
 
+func dotfilesMiseConf(homeDir string) string {
+	return filepath.Join(homeDir, ".config", "mise", "conf.d", "dotfiles.toml")
+}
+
 func dotfilesConfigDir(homeDir string) string {
 	return filepath.Join(homeDir, ".config", "dotfiles")
 }
@@ -326,6 +330,27 @@ func (t *takeover) importConfig() *UserConfig {
 		fmt.Printf("   %s exists: dotfiles' profile and orgs are not imported\n", tildePath(target))
 		return nil
 	}
+	// What shellenv can't use is left out (dotfiles checked less); the
+	// rest is imported. ~/.config/dotfiles goes to the backup anyway.
+	if dc.Profile != "" {
+		if _, err := parseUserConfig(dotfilesConfigToml(dotfilesConfig{Profile: dc.Profile}), tildePath(target)); err != nil {
+			fmt.Printf("⚠️  not imported from %s: %v\n", tildePath(path), err)
+			dc.Profile = ""
+		}
+	}
+	orgs := dc.Orgs[:0:0]
+	for _, o := range dc.Orgs {
+		one := dotfilesConfig{Orgs: append(orgs[:len(orgs):len(orgs)], o)}
+		if _, err := parseUserConfig(dotfilesConfigToml(one), tildePath(target)); err != nil {
+			fmt.Printf("⚠️  not imported from %s: %v\n", tildePath(path), err)
+			continue
+		}
+		orgs = append(orgs, o)
+	}
+	dc.Orgs = orgs
+	if dc.Profile == "" && len(dc.Orgs) == 0 {
+		return nil
+	}
 	content := dotfilesConfigToml(dc)
 	cfg, err := parseUserConfig(content, tildePath(target))
 	if err != nil {
@@ -392,9 +417,11 @@ func (t *takeover) takeFiles(managed []Config) error {
 	if !t.active {
 		return nil
 	}
-	if err := t.importIdentity(); err != nil {
+	// The files go even if this fails: else shellenv would back up
+	// dotfiles' files as the user's.
+	identityErr := t.importIdentity()
+	if identityErr != nil {
 		t.keepConfig = true
-		return err
 	}
 	shared := map[string]bool{}
 	for _, c := range managed {
@@ -423,7 +450,10 @@ func (t *takeover) takeFiles(managed []Config) error {
 			return fmt.Errorf("%s: %w", tildePath(dest), err)
 		}
 	}
-	return t.removeBashProfile()
+	if err := t.replaceBashProfile(); err != nil {
+		return err
+	}
+	return identityErr
 }
 
 // takeFile removes one file dotfiles wrote, if it is unchanged, like
@@ -469,6 +499,8 @@ func (t *takeover) takeFile(dest, cacheFile string, shared bool) error {
 			fmt.Printf("🗑  removed %s (written by dotfiles)\n", tildePath(dest))
 		}
 		exists = false
+	} else if exists && !shared && dest == dotfilesMiseConf(t.homeDir) {
+		fmt.Printf("⚠️  kept %s (written by dotfiles, edited by hand). mise still loads it, so the tools are pinned twice: move what you need to ~/.config/mise/config.toml, then delete it\n", tildePath(dest))
 	} else if exists && !shared {
 		fmt.Printf("   kept %s (written by dotfiles, edited by hand). shellenv does not use it: move what you need, then delete it\n", tildePath(dest))
 	}
@@ -502,57 +534,74 @@ func (t *takeover) takeFile(dest, cacheFile string, shared bool) error {
 	return nil
 }
 
-// importIdentity sets user.name and user.email in ~/.gitconfig from
-// dotfiles' config. dotfiles kept them in ~/.config/git/config, which
-// shellenv replaces. Values already in ~/.gitconfig win.
+// importIdentity sets user.name and user.email in ~/.gitconfig. dotfiles
+// kept them in ~/.config/git/config, which shellenv replaces. They come
+// from dotfiles' config, or from that file while dotfiles still owns it.
+// Values already in ~/.gitconfig win.
 func (t *takeover) importIdentity() error {
-	if t.cfg == nil || (t.cfg.Name == "" && t.cfg.PersonalEmail == "") {
+	values := map[string]string{}
+	if t.cfg != nil {
+		values["user.name"], values["user.email"] = t.cfg.Name, t.cfg.PersonalEmail
+	}
+	gitDir := filepath.Join(t.homeDir, ".config", "git", "config")
+	fromGit := false
+	if b, err := os.ReadFile(gitDir); err == nil && bytes.HasPrefix(b, []byte(dotfilesManagedHeader)) {
+		fromGit = true
+	}
+	if values["user.name"] == "" && values["user.email"] == "" && !fromGit {
 		return nil
 	}
 	if _, err := exec.LookPath("git"); err != nil {
-		return fmt.Errorf("git is not installed: can't import your name and email from dotfiles' config")
+		return fmt.Errorf("git is not installed: can't move your name and email from dotfiles to ~/.gitconfig")
 	}
 	path := filepath.Join(t.homeDir, ".gitconfig")
-	if err := ensureUserGitconfig(path, t.command); err != nil {
-		return err
-	}
-	for _, kv := range [][2]string{{"user.name", t.cfg.Name}, {"user.email", t.cfg.PersonalEmail}} {
-		key, value := kv[0], kv[1]
-		if value == "" {
-			continue
+	get := func(file, key string) string {
+		out, err := exec.Command("git", "config", "--file", file, key).Output()
+		if err != nil {
+			return ""
 		}
-		if out, err := exec.Command("git", "config", "--file", path, key).Output(); err == nil && strings.TrimSpace(string(out)) != "" {
+		return strings.TrimSpace(string(out))
+	}
+	for _, key := range []string{"user.name", "user.email"} {
+		value, from := values[key], "dotfiles' config"
+		if value == "" && fromGit {
+			value, from = get(gitDir, key), "dotfiles' ~/.config/git/config"
+		}
+		if value == "" || get(path, key) != "" {
 			continue
 		}
 		if !t.apply() {
-			fmt.Printf("➕ would set git %s to %q in ~/.gitconfig (from dotfiles' config)\n", key, value)
+			fmt.Printf("➕ would set git %s to %q in ~/.gitconfig (from %s)\n", key, value, from)
 			continue
+		}
+		if err := ensureUserGitconfig(path, t.command); err != nil {
+			return err
 		}
 		if out, err := exec.Command("git", "config", "--file", path, key, value).CombinedOutput(); err != nil {
 			return fmt.Errorf("git config --file ~/.gitconfig %s: %v: %s", key, err, strings.TrimSpace(string(out)))
 		}
-		fmt.Printf("✅ Set git %s to %q in ~/.gitconfig (from dotfiles' config)\n", key, value)
+		fmt.Printf("✅ Set git %s to %q in ~/.gitconfig (from %s)\n", key, value, from)
 	}
 	return nil
 }
 
-// removeBashProfile removes the ~/.bash_profile dotfiles created, if
-// unchanged. ensureBashProfile then creates shellenv's (which also loads
-// Homebrew).
-func (t *takeover) removeBashProfile() error {
+// replaceBashProfile replaces the ~/.bash_profile dotfiles created, if
+// unchanged, by shellenv's (which also loads Homebrew). Not removed: a
+// ~/.profile created later would then be read instead, without ~/.bashrc.
+func (t *takeover) replaceBashProfile() error {
 	path := filepath.Join(t.homeDir, ".bash_profile")
 	b, err := os.ReadFile(path)
 	if err != nil || (string(b) != dotfilesBashProfile && string(b) != dotfilesBashProfileV1) {
 		return nil
 	}
 	if !t.apply() {
-		fmt.Printf("🗑  would remove %s (written by dotfiles)\n", tildePath(path))
+		fmt.Printf("~  would replace %s (written by dotfiles) by shellenv's\n", tildePath(path))
 		return nil
 	}
-	if err := os.Remove(path); err != nil {
+	if err := writeFileAtomic(path, []byte(bashProfile), 0644); err != nil {
 		return err
 	}
-	fmt.Printf("🗑  removed %s (written by dotfiles)\n", tildePath(path))
+	fmt.Printf("✅ Replaced %s (written by dotfiles) by shellenv's\n", tildePath(path))
 	return nil
 }
 

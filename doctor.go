@@ -103,6 +103,9 @@ func checkDotfiles(d *doctor, homeDir string) {
 	if left := dotfilesLeftovers(homeDir); len(left) > 0 {
 		d.warn("shellenv apply", "dotfiles is still installed (%s). shellenv takes it over", strings.Join(left, ", "))
 	}
+	if conf := dotfilesMiseConf(homeDir); fileExists(conf) {
+		d.warn("rm "+shellPath(conf), "%s (from dotfiles) pins the tools a second time. Move what you need to ~/.config/mise/config.toml", tildePath(conf))
+	}
 }
 
 // installScriptLeftover returns what to say about ~/.local/bin/shellenv when

@@ -157,6 +157,9 @@ One pull request after the other, each reviewed, CI green, squash-merged:
      to shellenv's backup once nothing else is left. shellenv's bashrc loads
      `~/.config/shell/local.sh` for everyone. Profile `guettli` puts `~/go/bin` on `PATH`
      (dotfiles had it in the base). `~/.antidote` (dotfiles' zsh plugin manager) stays.
+     Parts of dotfiles' config that shellenv rejects (an invalid org) are left out with a
+     warning, the rest is imported. dotfiles' `~/.bash_profile` is replaced by shellenv's, not
+     removed (a later `~/.profile` would win).
 7. Last dotfiles release: `dotfiles apply` switches to shellenv automatically. It deploys
    none of its own files any more. It installs shellenv with
    `mise use -g github:guettli/shellenv@<version>` (the explicit version gets past

@@ -90,8 +90,8 @@ func TestTakeoverFiles(t *testing.T) {
 	mustWrite(t, backupPath(dcache, starship), "my starship\n")
 	zshrc := filepath.Join(home, ".zshrc")
 	mustWrite(t, backupPath(dcache, zshrc), "my zshrc\n")
-	bashProfile := filepath.Join(home, ".bash_profile")
-	mustWrite(t, bashProfile, dotfilesBashProfile)
+	bashProfilePath := filepath.Join(home, ".bash_profile")
+	mustWrite(t, bashProfilePath, dotfilesBashProfile)
 
 	cfg := UserConfig{Orgs: []OrgConfig{{URL: "github.com/acme", Email: "me@acme.example", Host: "github.com", Path: "acme", Name: "acme"}}}
 	managed := managedConfigs(home, cfg)
@@ -104,7 +104,7 @@ func TestTakeoverFiles(t *testing.T) {
 	if err := tk.takeFiles(managed); err != nil {
 		t.Fatal(err)
 	}
-	if !exists(filepath.Join(home, ".config", "shell", "common.sh")) || !exists(bashProfile) {
+	if !exists(filepath.Join(home, ".config", "shell", "common.sh")) || readFile(t, bashProfilePath) != dotfilesBashProfile {
 		t.Fatal("diff removed a file")
 	}
 
@@ -112,10 +112,14 @@ func TestTakeoverFiles(t *testing.T) {
 	if err := tk.takeFiles(managed); err != nil {
 		t.Fatal(err)
 	}
-	for _, gone := range []string{".config/shell/common.sh", ".config/mise/conf.d/dotfiles.toml", ".config/git/config", ".gitconfig-org-acme", ".gitconfig-org-old", ".bash_profile"} {
+	for _, gone := range []string{".config/shell/common.sh", ".config/mise/conf.d/dotfiles.toml", ".config/git/config", ".gitconfig-org-acme", ".gitconfig-org-old"} {
 		if exists(filepath.Join(home, filepath.FromSlash(gone))) {
 			t.Errorf("~/%s is still there", gone)
 		}
+	}
+	// Replaced, not removed: a ~/.profile would be read instead.
+	if readFile(t, bashProfilePath) != bashProfile {
+		t.Error("dotfiles' ~/.bash_profile not replaced by shellenv's")
 	}
 	if readFile(t, profile) != "profile\nexport MINE=1\n" {
 		t.Error("edited profile.sh not kept")
@@ -228,12 +232,12 @@ email = "jane@acme.example"
 	}
 }
 
-// A dotfiles config shellenv can't use stays where it is.
+// A dotfiles config that does not parse stays where it is.
 func TestTakeoverKeepsBrokenConfig(t *testing.T) {
 	noMise(t)
 	home := t.TempDir()
 	dcfg := filepath.Join(dotfilesConfigDir(home), "config.toml")
-	mustWrite(t, dcfg, "profile = \"nope\"\n")
+	mustWrite(t, dcfg, "profile = \n")
 	tk := newTakeover(home, cacheDirFor(home), "apply")
 	if tk.importConfig() != nil {
 		t.Error("returned a config")
@@ -242,7 +246,57 @@ func TestTakeoverKeepsBrokenConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !exists(dcfg) || exists(userConfigPath(home)) {
-		t.Error("a config that can't be imported was removed")
+		t.Error("a config that can't be read was removed")
+	}
+}
+
+// What shellenv can't use (an unknown profile, an invalid org) is left
+// out, the rest is imported.
+func TestTakeoverImportsValidParts(t *testing.T) {
+	noMise(t)
+	home := t.TempDir()
+	mustWrite(t, filepath.Join(dotfilesConfigDir(home), "config.toml"), `profile = "nope"
+
+[[orgs]]
+url = "github.com/acme"
+email = "no email"
+
+[[orgs]]
+url = "github.com/good"
+email = "me@good.example"
+`)
+	tk := newTakeover(home, cacheDirFor(home), "apply")
+	tk.importConfig()
+	cfg, err := loadUserConfig(home)
+	if err != nil || cfg.Profile != "" || len(cfg.Orgs) != 1 || cfg.Orgs[0].Name != "good" {
+		t.Fatalf("imported: %+v, %v", cfg, err)
+	}
+	if err := tk.finish(); err != nil {
+		t.Fatal(err)
+	}
+	if exists(dotfilesConfigDir(home)) {
+		t.Error("~/.config/dotfiles not moved to the backup")
+	}
+}
+
+// Without dotfiles' config, the identity comes from dotfiles'
+// ~/.config/git/config before it is replaced.
+func TestTakeoverIdentityFromGitConfig(t *testing.T) {
+	home := gitHome(t)
+	noMise(t)
+	gitCfg := dotfilesManagedHeader + "\n[user]\n    name = Git Name\n    email = git@example.com\n"
+	dotfilesHome(t, home, map[string]string{"templates/git/config": gitCfg})
+	tk := newTakeover(home, cacheDirFor(home), "apply")
+	tk.importConfig()
+	if err := tk.takeFiles(managedConfigs(home, UserConfig{})); err != nil {
+		t.Fatal(err)
+	}
+	out, _ := exec.Command("git", "config", "--file", filepath.Join(home, ".gitconfig"), "user.email").Output()
+	if strings.TrimSpace(string(out)) != "git@example.com" {
+		t.Errorf("user.email = %q", out)
+	}
+	if exists(filepath.Join(home, ".config", "git", "config")) {
+		t.Error("dotfiles' git config not removed")
 	}
 }
 

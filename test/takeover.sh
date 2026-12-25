@@ -43,13 +43,18 @@ test "$(cd "$HOME" && git config user.name)" = "Dot User"
 "$SHELLENV_BINARY" doctor >"$HOME/doctor0.log" 2>&1 || true
 grep -q 'dotfiles is still installed' "$HOME/doctor0.log"
 
-# diff shows the takeover and changes nothing.
+# diff shows the takeover and changes nothing (mise's own caches aside).
+snapshot() {
+    find "$HOME" \( -path "$HOME/.cache" -o -path "$HOME/.local/share/mise" -o -path "$HOME/.local/state/mise" \) -prune \
+        -o -type f ! -name '*.log' ! -name '*.snap' -print | sort | xargs cksum
+}
+snapshot >"$HOME/before.snap"
 "$SHELLENV_BINARY" diff >"$HOME/diff0.log" 2>&1 || { cat "$HOME/diff0.log"; exit 1; }
 cat "$HOME/diff0.log"
 grep -q 'would remove the dotfiles program' "$HOME/diff0.log"
 grep -q 'would create ~/.config/shellenv/config.toml' "$HOME/diff0.log"
-test -f "$HOME/.config/shell/common.sh"
-test ! -e "$HOME/.config/shellenv/config.toml"
+snapshot >"$HOME/after.snap"
+diff "$HOME/before.snap" "$HOME/after.snap"
 
 # shellenv: install.sh runs apply.
 SHELLENV_BINARY="$SHELLENV_BINARY" sh ./install.sh </dev/null >"$HOME/install.log" 2>&1 || { cat "$HOME/install.log"; exit 1; }

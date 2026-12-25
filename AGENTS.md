@@ -127,10 +127,13 @@ One pull request after the other, each reviewed, CI green, squash-merged:
      migrated like shellenv's legacy one, with the shellenv block on top
    - an e2e test: install the last dotfiles release before step 7 (pinned), then
      `shellenv apply`, then `doctor` is clean
-7. Last dotfiles release: `dotfiles update` switches to shellenv for every install method
-   (`github:` and `go:` via mise, `~/.local/bin/dotfiles`). The sandbox fleet runs dotfiles from
-   a timer with `profile = "guettli"`: switch the timer unit in the infra repo to shellenv too,
-   after checking one sandbox. Then archive dotfiles.
+7. Last dotfiles release: `dotfiles apply` (and `dotfiles update`) switches to shellenv
+   automatically, for every install method (`github:` and `go:` via mise,
+   `~/.local/bin/dotfiles`, `go run ...@latest`): it installs shellenv with mise, runs
+   `shellenv apply` (step 6 takes over) and removes the dotfiles install. Later runs of
+   `dotfiles apply`, like the sandbox fleet's timer (`profile = "guettli"`), only run
+   `shellenv apply`. Check one sandbox first, then switch the timer unit in the infra repo
+   to shellenv too. Then archive dotfiles.
 8. Docs: Setup for macOS and native Windows.
 
 ## Workflow

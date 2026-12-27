@@ -278,6 +278,19 @@ func toolInstalled(entries []miseLsEntry, tool miseTool, ours string) bool {
 const managedHeader = "# DO NOT EDIT\n" +
 	"# Managed by shellenv: https://github.com/guettli/shellenv\n\n"
 
+// hasManagedHeader reports whether b starts with header, below a shebang
+// line if it has one (see addManagedHeader).
+func hasManagedHeader(b []byte, header string) bool {
+	if bytes.HasPrefix(b, []byte("#!")) {
+		end := bytes.IndexByte(b, '\n')
+		if end < 0 {
+			return false
+		}
+		b = b[end+1:]
+	}
+	return bytes.HasPrefix(b, []byte(header))
+}
+
 // addManagedHeader puts the "do not edit" comment at the top of the file, but
 // below a shebang line. A shebang only counts if it is the very first line, so
 // nothing may go above it.
@@ -390,12 +403,23 @@ func processConfig(config Config, data any, cacheDir string, command string, for
 				}
 			} else if os.IsNotExist(err) {
 				// Destination exists but no cache: a file shellenv did not write.
-				if config.NoAdopt && !force {
-					return fmt.Errorf("%s exists and was not written by shellenv. Move its settings to %s and delete it (or use --force to back it up and replace it)",
-						config.Destination, adoptHint(config))
-				}
-				if _, err := backupFile(cacheDir, config.Destination); err != nil {
-					return err
+				if hasManagedHeader(destBytes, dotfilesManagedHeader) {
+					// dotfiles wrote it and it was edited (unchanged ones are
+					// gone already). Not the user's original: kept aside.
+					saved, err := saveAside(cacheDir, config.Destination)
+					if err != nil {
+						return err
+					}
+					fmt.Printf("   %s was written by dotfiles and edited by hand. It was saved to %s: copy what you still need from it\n",
+						tildePath(config.Destination), tildePath(saved))
+				} else {
+					if config.NoAdopt && !force {
+						return fmt.Errorf("%s exists and was not written by shellenv. Move its settings to %s and delete it (or use --force to back it up and replace it)",
+							config.Destination, adoptHint(config))
+					}
+					if _, err := backupFile(cacheDir, config.Destination); err != nil {
+						return err
+					}
 				}
 			} else {
 				return fmt.Errorf("read cache %s: %w", cacheFile, err)
@@ -503,38 +527,56 @@ func backupFile(cacheDir, path string) (string, error) {
 	} else if !os.IsNotExist(err) {
 		return "", err
 	}
-	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
-		return "", err
-	}
-	if err := os.Rename(abs, dst); err != nil {
-		// Different file system: copy, then remove.
-		info, lerr := os.Lstat(abs)
-		if lerr != nil {
-			return "", fmt.Errorf("back up %s: %w", abs, err)
-		}
-		if info.Mode()&os.ModeSymlink != 0 {
-			target, err := os.Readlink(abs)
-			if err != nil {
-				return "", err
-			}
-			if err := os.Symlink(target, dst); err != nil {
-				return "", err
-			}
-		} else {
-			b, err := os.ReadFile(abs)
-			if err != nil {
-				return "", err
-			}
-			if err := os.WriteFile(dst, b, info.Mode().Perm()); err != nil {
-				return "", err
-			}
-		}
-		if err := os.Remove(abs); err != nil {
-			return "", err
-		}
+	if err := moveFile(abs, dst); err != nil {
+		return "", fmt.Errorf("back up %s: %w", abs, err)
 	}
 	fmt.Printf("   Backed up %s to %s\n", tildePath(abs), tildePath(dst))
 	return dst, nil
+}
+
+// moveFile renames src to dst, creating dst's directory. Across file
+// systems it copies, then removes src. Symlinks are moved as links.
+func moveFile(src, dst string) error {
+	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
+		return err
+	}
+	err := os.Rename(src, dst)
+	if err == nil {
+		return nil
+	}
+	info, lerr := os.Lstat(src)
+	if lerr != nil {
+		return err
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		target, err := os.Readlink(src)
+		if err != nil {
+			return err
+		}
+		if err := os.Symlink(target, dst); err != nil {
+			return err
+		}
+	} else {
+		b, err := os.ReadFile(src)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(dst, b, info.Mode().Perm()); err != nil {
+			return err
+		}
+	}
+	return os.Remove(src)
+}
+
+// saveAside moves path to a time-stamped name below the backup directory:
+// kept, but not one `shellenv uninstall` restores as the user's original.
+func saveAside(cacheDir, path string) (string, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	dst := backupPath(cacheDir, abs) + "." + time.Now().Format("20060102-150405.000000000")
+	return dst, moveFile(abs, dst)
 }
 
 func runDiffCommand(destPath string, compareContent []byte, labelA string, labelB string) error {

@@ -162,7 +162,10 @@ if [[ $- == *i* ]]; then
     bind 'set visible-stats on'          # Append file type indicators
 fi
 
-# ~/.bashrc.local: where older shellenv versions kept your own settings.
+# Where older shellenv versions and guettli/dotfiles kept your own settings.
+if [ -f "$HOME/.config/shell/local.sh" ]; then
+    source "$HOME/.config/shell/local.sh"
+fi
 if [ -f "$HOME/.bashrc.local" ]; then
     source "$HOME/.bashrc.local"
 fi

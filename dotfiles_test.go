@@ -451,3 +451,134 @@ esac
 		t.Errorf("left: %v", left)
 	}
 }
+
+// A dotfiles repository of one's own in ~/.config/dotfiles is not
+// guettli/dotfiles: apply and doctor leave it (and ~/.cache/dotfiles) alone.
+func TestOwnDotfilesRepoIsLeftAlone(t *testing.T) {
+	noMise(t)
+	home := t.TempDir()
+	dir := dotfilesConfigDir(home)
+	mustWrite(t, filepath.Join(dir, ".git", "HEAD"), "ref: refs/heads/main\n")
+	mustWrite(t, filepath.Join(dir, "README.md"), "# my dotfiles\n")
+	mustWrite(t, filepath.Join(dir, "config.toml"), "[core]\neditor = \"vim\"\n")
+	cache := filepath.Join(home, ".cache", "dotfiles", "x")
+	mustWrite(t, cache, "mine\n")
+	if left := dotfilesLeftovers(home); len(left) > 0 {
+		t.Fatalf("leftovers: %v", left)
+	}
+	tk := newTakeover(home, cacheDirFor(home), "apply")
+	if tk.active {
+		t.Fatal("active")
+	}
+	if tk.importConfig() != nil || tk.takeFiles(nil) != nil || tk.finish() != nil {
+		t.Fatal("did something")
+	}
+	for _, f := range []string{".git/HEAD", "README.md", "config.toml"} {
+		if !exists(filepath.Join(dir, filepath.FromSlash(f))) {
+			t.Errorf("%s is gone", f)
+		}
+	}
+	if !exists(cache) {
+		t.Error("~/.cache/dotfiles is gone")
+	}
+}
+
+// With a real dotfiles install, only dotfiles' config leaves
+// ~/.config/dotfiles; other files there stay.
+func TestTakeoverMovesOnlyTheConfig(t *testing.T) {
+	noMise(t)
+	home := t.TempDir()
+	dir := dotfilesConfigDir(home)
+	mustWrite(t, filepath.Join(dir, "config.toml"), "shell = \"bash\"\n")
+	mustWrite(t, filepath.Join(dir, "config.yaml"), "old: 1\n")
+	mustWrite(t, filepath.Join(dir, "notes.txt"), "mine\n")
+	tk := newTakeover(home, cacheDirFor(home), "apply")
+	if !tk.active {
+		t.Fatal("not active")
+	}
+	tk.importConfig()
+	if err := tk.finish(); err != nil {
+		t.Fatal(err)
+	}
+	if exists(filepath.Join(dir, "config.toml")) || !exists(filepath.Join(dir, "notes.txt")) || !exists(filepath.Join(dir, "config.yaml")) {
+		t.Error("wrong files moved")
+	}
+}
+
+// dotfiles ran again after a takeover (a timer): its backup holds
+// shellenv's file, which must not become the user's original.
+func TestTakeoverDropsShellenvBackup(t *testing.T) {
+	noMise(t)
+	home := t.TempDir()
+	cacheDir := cacheDirFor(home)
+	dotfilesHome(t, home, map[string]string{"templates/starship/starship.toml": "dotfiles\n"})
+	starship := filepath.Join(home, ".config", "starship.toml")
+	bak := backupPath(dotfilesCacheDir(home), starship)
+	mustWrite(t, bak, managedHeader+"shellenv\n")
+	tk := newTakeover(home, cacheDir, "apply")
+	if err := tk.takeFiles(managedConfigs(home, UserConfig{})); err != nil {
+		t.Fatal(err)
+	}
+	if exists(bak) || exists(backupPath(cacheDir, starship)) {
+		t.Error("shellenv's file was kept as a backup")
+	}
+}
+
+// A file dotfiles wrote and the user edited is saved aside, not adopted
+// as the user's original (which uninstall would restore).
+func TestEditedDotfilesFileNotAdopted(t *testing.T) {
+	home := t.TempDir()
+	cacheDir := cacheDirFor(home)
+	c := Config{Source: starshipSource, Destination: filepath.Join(home, ".config", "starship.toml")}
+	mustWrite(t, c.Destination, dotfilesManagedHeader+"\n# edited\n")
+	if err := processConfig(c, TemplateData{Home: home}, cacheDir, "apply", false); err != nil {
+		t.Fatal(err)
+	}
+	if exists(backupPath(cacheDir, c.Destination)) {
+		t.Error("adopted as the user's original")
+	}
+	matches, _ := filepath.Glob(backupPath(cacheDir, c.Destination) + ".*")
+	if len(matches) != 1 || !strings.Contains(readFile(t, matches[0]), "# edited") {
+		t.Errorf("not saved aside: %v", matches)
+	}
+}
+
+// A file that can't be taken over is not written by shellenv this time.
+func TestTakeoverFailureSkipsFile(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Getuid() == 0 {
+		t.Skip("needs a directory the user can't write")
+	}
+	noMise(t)
+	home := t.TempDir()
+	dotfilesHome(t, home, map[string]string{"templates/starship/starship.toml": "dotfiles\n"})
+	cfgDir := filepath.Join(home, ".config")
+	if err := os.Chmod(cfgDir, 0555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(cfgDir, 0755) })
+	tk := newTakeover(home, cacheDirFor(home), "apply")
+	if err := tk.takeFiles(managedConfigs(home, UserConfig{})); err == nil {
+		t.Fatal("no error")
+	}
+	if !tk.skip[filepath.Join(cfgDir, "starship.toml")] {
+		t.Error("not skipped")
+	}
+}
+
+// Without git, the identity can't move to ~/.gitconfig: dotfiles' git
+// config, which has it, stays and shellenv does not write its own.
+func TestTakeoverKeepsGitConfigWithoutGit(t *testing.T) {
+	noMise(t)
+	t.Setenv("PATH", filepath.SplitList(os.Getenv("PATH"))[0])
+	home := t.TempDir()
+	gitCfg := dotfilesManagedHeader + "\n[user]\n    name = Git Name\n"
+	dotfilesHome(t, home, map[string]string{"templates/git/config": gitCfg})
+	tk := newTakeover(home, cacheDirFor(home), "apply")
+	if err := tk.takeFiles(managedConfigs(home, UserConfig{})); err == nil {
+		t.Fatal("no error")
+	}
+	dest := filepath.Join(home, ".config", "git", "config")
+	if !tk.skip[dest] || readFile(t, dest) != gitCfg {
+		t.Error("dotfiles' git config not kept")
+	}
+}

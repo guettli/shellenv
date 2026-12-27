@@ -56,7 +56,8 @@ git config --global user.email you@example.com`
 // ensureGitIdentity asks for user.name and user.email if the global git
 // config has none, and stores the answers with `git config --global` (in
 // ~/.gitconfig, which belongs to the user). Without a terminal it only warns.
-func ensureGitIdentity(in io.Reader, out io.Writer, interactive bool, command string) error {
+// planned are the keys the dotfiles takeover sets (diff: would set).
+func ensureGitIdentity(in io.Reader, out io.Writer, interactive bool, command string, planned ...map[string]bool) error {
 	if _, err := exec.LookPath("git"); err != nil {
 		return nil // install.sh needs git; doctor reports a missing one
 	}
@@ -65,7 +66,7 @@ func ensureGitIdentity(in io.Reader, out io.Writer, interactive bool, command st
 		{"user.name", "Your full name (for git commits)"},
 		{"user.email", "Your email (for git commits)"},
 	} {
-		if gitGlobal(item.key) != "" {
+		if gitGlobal(item.key) != "" || (len(planned) > 0 && planned[0][item.key]) {
 			continue
 		}
 		if command == "diff" {

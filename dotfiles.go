@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"debug/buildinfo"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -255,15 +256,40 @@ func miseLsTool(homeDir, tool string) ([]miseLsEntry, error) {
 	return entries, nil
 }
 
+// dotfilesConfigPath is dotfiles' config file.
+func dotfilesConfigPath(homeDir string) string {
+	return filepath.Join(dotfilesConfigDir(homeDir), "config.toml")
+}
+
+// readDotfilesConfig reads dotfiles' config. ok is false if there is no such
+// file, or it is not dotfiles' (~/.config/dotfiles is a common name for
+// one's own dotfiles repository): it must parse and have only dotfiles' keys.
+func readDotfilesConfig(homeDir string) (dc dotfilesConfig, ok bool) {
+	data, err := os.ReadFile(dotfilesConfigPath(homeDir))
+	if err != nil {
+		return dc, false
+	}
+	md, err := toml.Decode(string(data), &dc)
+	if err != nil || len(md.Undecoded()) > 0 || len(md.Keys()) == 0 {
+		return dotfilesConfig{}, false
+	}
+	return dc, true
+}
+
 // dotfilesLeftovers lists what is left of a dotfiles install, for doctor
-// and to tell whether apply has anything to take over.
+// and to tell whether apply has anything to take over. Only real traces of
+// dotfiles count, not a directory of that name.
 func dotfilesLeftovers(homeDir string) []string {
+	return dotfilesLeftoversWith(homeDir, findDotfilesPrograms(homeDir))
+}
+
+func dotfilesLeftoversWith(homeDir string, programs []dotfilesProgram) []string {
 	var left []string
-	for _, p := range findDotfilesPrograms(homeDir) {
+	for _, p := range programs {
 		left = append(left, "the program ("+p.String()+")")
 	}
-	if _, err := os.Stat(dotfilesConfigDir(homeDir)); err == nil {
-		left = append(left, tildePath(dotfilesConfigDir(homeDir)))
+	if _, ok := readDotfilesConfig(homeDir); ok {
+		left = append(left, tildePath(dotfilesConfigPath(homeDir)))
 	}
 	if n := len(dotfilesCacheKeys(homeDir)); n > 0 {
 		left = append(left, fmt.Sprintf("%d file(s) written by dotfiles", n))
@@ -285,11 +311,22 @@ type takeover struct {
 	keepConfig bool
 	zsh        bool
 	failed     bool
+	// installed: dotfiles' program or state directory was there, so
+	// ~/.cache/dotfiles is dotfiles' cache.
+	installed bool
+	programs  []dotfilesProgram
+	// skip: shellenv must not write these files this time, taking them
+	// over from dotfiles failed.
+	skip map[string]bool
+	// identity: the git settings importIdentity sets (diff: would set).
+	identity map[string]bool
 }
 
 func newTakeover(homeDir, cacheDir, command string) *takeover {
-	t := &takeover{homeDir: homeDir, cacheDir: cacheDir, command: command}
-	t.active = len(dotfilesLeftovers(homeDir)) > 0
+	t := &takeover{homeDir: homeDir, cacheDir: cacheDir, command: command, skip: map[string]bool{}, identity: map[string]bool{}}
+	t.programs = findDotfilesPrograms(homeDir)
+	t.active = len(dotfilesLeftoversWith(homeDir, t.programs)) > 0
+	t.installed = len(t.programs) > 0 || fileExists(dotfilesStateDir(homeDir))
 	return t
 }
 
@@ -303,20 +340,14 @@ func (t *takeover) importConfig() *UserConfig {
 	if !t.active {
 		return nil
 	}
-	path := filepath.Join(dotfilesConfigDir(t.homeDir), "config.toml")
-	data, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		return nil
-	}
 	fmt.Println("🔄 Taking over from dotfiles (guettli/dotfiles)...")
-	if err != nil {
-		fmt.Printf("⚠️  %v: dotfiles' config is not imported, it stays\n", err)
-		t.keepConfig = true
+	path := dotfilesConfigPath(t.homeDir)
+	if !fileExists(path) {
 		return nil
 	}
-	var dc dotfilesConfig
-	if _, err := toml.Decode(string(data), &dc); err != nil {
-		fmt.Printf("⚠️  could not read %s (%v): it is not imported and stays\n", tildePath(path), err)
+	dc, ok := readDotfilesConfig(t.homeDir)
+	if !ok {
+		fmt.Printf("⚠️  %s is not dotfiles' config (or can't be read): not imported, it stays\n", tildePath(path))
 		t.keepConfig = true
 		return nil
 	}
@@ -417,22 +448,34 @@ func (t *takeover) takeFiles(managed []Config) error {
 	if !t.active {
 		return nil
 	}
-	// The files go even if this fails: else shellenv would back up
-	// dotfiles' files as the user's.
-	identityErr := t.importIdentity()
-	if identityErr != nil {
+	var errs []error
+	gitDest := filepath.Join(t.homeDir, ".config", "git", "config")
+	// Without the identity in ~/.gitconfig, dotfiles' ~/.config/git/config
+	// (which has it) stays this time, and shellenv does not write it.
+	if err := t.importIdentity(); err != nil {
 		t.keepConfig = true
+		t.skip[gitDest] = true
+		errs = append(errs, err)
 	}
 	shared := map[string]bool{}
 	for _, c := range managed {
 		shared[c.Destination] = true
 	}
 	dcache := dotfilesCacheDir(t.homeDir)
-	for _, key := range dotfilesCacheKeys(t.homeDir) {
+	keys := dotfilesCacheKeys(t.homeDir)
+	if len(keys) > 0 && len(t.programs) == 0 && t.apply() {
+		fmt.Println("⚠️  dotfiles' files are here, but not the dotfiles program. If something else runs")
+		fmt.Println("   dotfiles (a timer, `go run github.com/guettli/dotfiles@latest`), it writes them")
+		fmt.Println("   again: stop it, or switch it to shellenv.")
+	}
+	for _, key := range keys {
 		if key == dotfilesZshrcKey {
 			t.zsh = true
 		}
 		dest := dotfilesDest(t.homeDir, key)
+		if t.skip[dest] {
+			continue
+		}
 		cacheFile := filepath.Join(dcache, filepath.FromSlash(key))
 		if key == dotfilesBashrcKey {
 			if b, err := os.ReadFile(dest); err == nil && isDotfilesBashrc(b) {
@@ -441,19 +484,22 @@ func (t *takeover) takeFiles(managed []Config) error {
 			// ~/.bashrc is not dotfiles' any more: nothing to do but forget it.
 			if t.apply() {
 				if err := os.Remove(cacheFile); err != nil && !os.IsNotExist(err) {
-					return err
+					errs = append(errs, err)
 				}
 			}
 			continue
 		}
 		if err := t.takeFile(dest, cacheFile, shared[dest]); err != nil {
-			return fmt.Errorf("%s: %w", tildePath(dest), err)
+			// Not shellenv's to write now: it would back up dotfiles'
+			// file as the user's.
+			t.skip[dest] = true
+			errs = append(errs, fmt.Errorf("%s: %w", tildePath(dest), err))
 		}
 	}
 	if err := t.replaceBashProfile(); err != nil {
-		return err
+		errs = append(errs, err)
 	}
-	return identityErr
+	return errors.Join(errs...)
 }
 
 // takeFile removes one file dotfiles wrote, if it is unchanged, like
@@ -507,21 +553,24 @@ func (t *takeover) takeFile(dest, cacheFile string, shared bool) error {
 	// An edited shared file: processConfig backs it up and replaces it (or
 	// stops, for ~/.config/git/config).
 	if !exists {
-		if _, err := os.Lstat(bak); err == nil {
+		if b, err := os.ReadFile(bak); err == nil && bytes.HasPrefix(b, []byte(managedHeader)) {
+			// shellenv's own file, which dotfiles replaced (it ran again
+			// after a takeover): not the user's.
+			if err := os.Remove(bak); err != nil {
+				return err
+			}
+		} else if _, err := os.Lstat(bak); err == nil {
 			if shared {
 				// shellenv replaces the file now: its backup holds the
 				// user's version from before.
 				sbak := backupPath(t.cacheDir, dest)
 				if _, err := os.Lstat(sbak); os.IsNotExist(err) {
-					if err := os.MkdirAll(filepath.Dir(sbak), 0755); err != nil {
-						return err
-					}
-					if err := os.Rename(bak, sbak); err != nil {
+					if err := moveFile(bak, sbak); err != nil {
 						return err
 					}
 				}
 			} else {
-				if err := os.Rename(bak, dest); err != nil {
+				if err := moveFile(bak, dest); err != nil {
 					return err
 				}
 				fmt.Printf("↩️  restored %s (your version from before dotfiles)\n", tildePath(dest))
@@ -570,6 +619,7 @@ func (t *takeover) importIdentity() error {
 		if value == "" || get(path, key) != "" {
 			continue
 		}
+		t.identity[key] = true
 		if !t.apply() {
 			fmt.Printf("➕ would set git %s to %q in ~/.gitconfig (from %s)\n", key, value, from)
 			continue
@@ -617,8 +667,8 @@ func (t *takeover) finish() error {
 		t.removeProgram(p)
 	}
 	if !t.apply() {
-		if _, err := os.Stat(dotfilesConfigDir(t.homeDir)); err == nil && !t.keepConfig {
-			fmt.Printf("🗑  would move %s to shellenv's backup\n", tildePath(dotfilesConfigDir(t.homeDir)))
+		if t.cfg != nil && !t.keepConfig {
+			fmt.Printf("🗑  would move %s to shellenv's backup\n", tildePath(dotfilesConfigPath(t.homeDir)))
 		}
 		return nil
 	}
@@ -716,7 +766,7 @@ func (t *takeover) removeMiseTool(tool string) error {
 // and its state directory once it holds nothing but empty directories.
 func (t *takeover) removeCaches() error {
 	cache := filepath.Join(t.homeDir, ".cache", "dotfiles")
-	if fileExists(cache) {
+	if t.installed && fileExists(cache) {
 		if err := os.RemoveAll(cache); err != nil {
 			return err
 		}
@@ -737,33 +787,38 @@ func (t *takeover) removeCaches() error {
 	return nil
 }
 
-// backupConfigDir moves the files of ~/.config/dotfiles to shellenv's backup
-// (a file already there with the same content is not saved twice), then
-// removes the directory.
+// backupConfigDir moves dotfiles' config files from ~/.config/dotfiles to
+// shellenv's backup (a file already there with the same content is not
+// saved twice), then removes the directory if it is empty. Anything else in
+// it (a dotfiles repository of one's own) stays, and so do YAML configs
+// next to it.
 func (t *takeover) backupConfigDir() error {
 	dir := dotfilesConfigDir(t.homeDir)
-	if !fileExists(dir) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
 		return nil
 	}
-	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
+	names := []string{"config.toml", "config.yaml", "config.yml"}
+	alone := !slices.ContainsFunc(entries, func(e fs.DirEntry) bool { return !slices.Contains(names, e.Name()) })
+	for _, name := range names {
+		path := filepath.Join(dir, name)
+		if !fileExists(path) || (name != "config.toml" && !alone) {
+			continue
 		}
 		if old, err := os.ReadFile(backupPath(t.cacheDir, path)); err == nil {
 			if cur, err := os.ReadFile(path); err == nil && bytes.Equal(old, cur) {
-				return os.Remove(path)
+				if err := os.Remove(path); err != nil {
+					return err
+				}
+				continue
 			}
 		}
-		_, err = backupFile(t.cacheDir, path)
-		return err
-	})
-	if err != nil {
-		return err
+		if _, err := backupFile(t.cacheDir, path); err != nil {
+			return err
+		}
 	}
-	removeEmptyDirs(dir)
-	if fileExists(dir) {
-		return nil
+	if os.Remove(dir) == nil {
+		fmt.Printf("🗑  removed %s (its config is in %s)\n", tildePath(dir), tildePath(backupPath(t.cacheDir, dir)))
 	}
-	fmt.Printf("🗑  removed %s (it is in %s)\n", tildePath(dir), tildePath(backupPath(t.cacheDir, dir)))
 	return nil
 }

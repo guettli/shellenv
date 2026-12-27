@@ -143,6 +143,13 @@ func runApplyOrDiff(command string, args []string) int {
 		dotfiles.keepConfig = true
 	}
 	for _, config := range managed {
+		if dotfiles.skip[config.Destination] {
+			fmt.Printf("⚠️  not written: %s (taking it over from dotfiles failed, see above)\n", tildePath(config.Destination))
+			if config.Source == gitConfigSource {
+				gitConfigOK = false
+			}
+			continue
+		}
 		if config.Source == gitConfigSource && !gitConfigOK {
 			continue
 		}
@@ -176,7 +183,7 @@ func runApplyOrDiff(command string, args []string) int {
 		if err := ensureUserGitconfig(filepath.Join(homeDir, ".gitconfig"), command); err != nil {
 			fmt.Printf("❌ %v\n", err)
 			hasErrors = true
-		} else if err := ensureGitIdentity(os.Stdin, os.Stdout, isTerminal(os.Stdin), command); err != nil {
+		} else if err := ensureGitIdentity(os.Stdin, os.Stdout, isTerminal(os.Stdin), command, dotfiles.identity); err != nil {
 			fmt.Printf("❌ %v\n", err)
 			hasErrors = true
 		}

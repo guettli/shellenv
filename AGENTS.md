@@ -160,6 +160,10 @@ One pull request after the other, each reviewed, CI green, squash-merged:
      Parts of dotfiles' config that shellenv rejects (an invalid org) are left out with a
      warning, the rest is imported. dotfiles' `~/.bash_profile` is replaced by shellenv's, not
      removed (a later `~/.profile` would win).
+     Only real traces count as a dotfiles install (its program, `installed_cache`, its
+     `~/.bashrc`, a `config.toml` with only dotfiles' keys): a `~/.config/dotfiles` repository
+     of one's own is left alone. A file dotfiles wrote and the user edited is saved aside with a
+     time stamp, never adopted as the user's original.
 7. Last dotfiles release: `dotfiles apply` switches to shellenv automatically. It deploys
    none of its own files any more. It installs shellenv with
    `mise use -g github:guettli/shellenv@<version>` (the explicit version gets past
@@ -168,6 +172,9 @@ One pull request after the other, each reviewed, CI green, squash-merged:
    install (`mise unuse` of `github:` or `go:`, `~/.local/bin/dotfiles`). On Windows a
    running program can't be removed: `shellenv apply` removes it on its next run.
    `dotfiles update` installs this release, then does the same.
+   - `shellenv apply` must not run on a fleet machine before this release is out: the timer's
+     dotfiles 0.1.32 would write its files again on every run, and fail on
+     `~/.config/git/config`.
    - The sandbox fleet runs `go run github.com/guettli/dotfiles@latest apply` from a timer
      with `profile = "guettli"`. Nothing is installed there, so every run only forwards to
      `shellenv apply`. Check one sandbox first. Then the infra repo switches the timer to

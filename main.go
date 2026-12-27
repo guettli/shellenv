@@ -278,6 +278,19 @@ func toolInstalled(entries []miseLsEntry, tool miseTool, ours string) bool {
 const managedHeader = "# DO NOT EDIT\n" +
 	"# Managed by shellenv: https://github.com/guettli/shellenv\n\n"
 
+// hasManagedHeader reports whether b starts with header, below a shebang
+// line if it has one (see addManagedHeader).
+func hasManagedHeader(b []byte, header string) bool {
+	if bytes.HasPrefix(b, []byte("#!")) {
+		end := bytes.IndexByte(b, '\n')
+		if end < 0 {
+			return false
+		}
+		b = b[end+1:]
+	}
+	return bytes.HasPrefix(b, []byte(header))
+}
+
 // addManagedHeader puts the "do not edit" comment at the top of the file, but
 // below a shebang line. A shebang only counts if it is the very first line, so
 // nothing may go above it.
@@ -390,7 +403,7 @@ func processConfig(config Config, data any, cacheDir string, command string, for
 				}
 			} else if os.IsNotExist(err) {
 				// Destination exists but no cache: a file shellenv did not write.
-				if bytes.HasPrefix(destBytes, []byte(dotfilesManagedHeader)) {
+				if hasManagedHeader(destBytes, dotfilesManagedHeader) {
 					// dotfiles wrote it and it was edited (unchanged ones are
 					// gone already). Not the user's original: kept aside.
 					saved, err := saveAside(cacheDir, config.Destination)

@@ -175,8 +175,18 @@ func (p dotfilesProgram) String() string {
 // are dotfiles' Go program (by its build info), so nothing else named
 // dotfiles is removed.
 func findDotfilesPrograms(homeDir string) []dotfilesProgram {
-	var found []dotfilesProgram
-	if tools, err := miseLsAll(homeDir); err == nil {
+	found, _ := findDotfilesProgramsOK(homeDir)
+	return found
+}
+
+// findDotfilesProgramsOK is findDotfilesPrograms; ok is false if mise is
+// installed but could not tell its tools.
+func findDotfilesProgramsOK(homeDir string) (found []dotfilesProgram, ok bool) {
+	ok = true
+	// Without mise, no program is installed with it.
+	if _, err := exec.LookPath("mise"); err == nil {
+		tools, err := miseLsAll(homeDir)
+		ok = err == nil
 		for _, tool := range dotfilesMiseTools {
 			if len(tools[tool]) > 0 {
 				found = append(found, dotfilesProgram{tool: tool})
@@ -188,7 +198,7 @@ func findDotfilesPrograms(homeDir string) []dotfilesProgram {
 			found = append(found, dotfilesProgram{path: path})
 		}
 	}
-	return found
+	return found, ok
 }
 
 // dotfilesProgramPaths are where install.sh and `go install` put dotfiles.
@@ -315,6 +325,8 @@ type takeover struct {
 	// ~/.cache/dotfiles is dotfiles' cache.
 	installed bool
 	programs  []dotfilesProgram
+	// programsKnown: the search for programs worked (mise answered).
+	programsKnown bool
 	// skip: shellenv must not write these files this time, taking them
 	// over from dotfiles failed.
 	skip map[string]bool
@@ -324,7 +336,7 @@ type takeover struct {
 
 func newTakeover(homeDir, cacheDir, command string) *takeover {
 	t := &takeover{homeDir: homeDir, cacheDir: cacheDir, command: command, skip: map[string]bool{}, identity: map[string]bool{}}
-	t.programs = findDotfilesPrograms(homeDir)
+	t.programs, t.programsKnown = findDotfilesProgramsOK(homeDir)
 	t.active = len(dotfilesLeftoversWith(homeDir, t.programs)) > 0
 	t.installed = len(t.programs) > 0 || fileExists(dotfilesStateDir(homeDir))
 	return t
@@ -463,7 +475,7 @@ func (t *takeover) takeFiles(managed []Config) error {
 	}
 	dcache := dotfilesCacheDir(t.homeDir)
 	keys := dotfilesCacheKeys(t.homeDir)
-	if len(keys) > 0 && len(t.programs) == 0 && t.apply() {
+	if len(keys) > 0 && len(t.programs) == 0 && t.programsKnown && t.apply() {
 		fmt.Println("⚠️  dotfiles' files are here, but not the dotfiles program. If something else runs")
 		fmt.Println("   dotfiles (a timer, `go run github.com/guettli/dotfiles@latest`), it writes them")
 		fmt.Println("   again: stop it, or switch it to shellenv.")
@@ -553,7 +565,7 @@ func (t *takeover) takeFile(dest, cacheFile string, shared bool) error {
 	// An edited shared file: processConfig backs it up and replaces it (or
 	// stops, for ~/.config/git/config).
 	if !exists {
-		if b, err := os.ReadFile(bak); err == nil && bytes.HasPrefix(b, []byte(managedHeader)) {
+		if b, err := os.ReadFile(bak); err == nil && hasManagedHeader(b, managedHeader) {
 			// shellenv's own file, which dotfiles replaced (it ran again
 			// after a takeover): not the user's.
 			if err := os.Remove(bak); err != nil {
@@ -594,7 +606,7 @@ func (t *takeover) importIdentity() error {
 	}
 	gitDir := filepath.Join(t.homeDir, ".config", "git", "config")
 	fromGit := false
-	if b, err := os.ReadFile(gitDir); err == nil && bytes.HasPrefix(b, []byte(dotfilesManagedHeader)) {
+	if b, err := os.ReadFile(gitDir); err == nil && hasManagedHeader(b, dotfilesManagedHeader) {
 		fromGit = true
 	}
 	if values["user.name"] == "" && values["user.email"] == "" && !fromGit {
@@ -666,8 +678,12 @@ func (t *takeover) finish() error {
 	for _, p := range findDotfilesPrograms(t.homeDir) {
 		t.removeProgram(p)
 	}
+	// The config goes once nothing else of dotfiles is left. diff can't
+	// know what is left after apply; it predicts that every file is taken
+	// over (they are, unless taking one over fails).
+	moveConfig := t.cfg != nil && !t.keepConfig && !t.failed && len(t.skip) == 0
 	if !t.apply() {
-		if t.cfg != nil && !t.keepConfig {
+		if moveConfig {
 			fmt.Printf("🗑  would move %s to shellenv's backup\n", tildePath(dotfilesConfigPath(t.homeDir)))
 		}
 		return nil
@@ -679,10 +695,7 @@ func (t *takeover) finish() error {
 	if b, err := os.ReadFile(filepath.Join(t.homeDir, ".bashrc")); err == nil && isDotfilesBashrc(b) {
 		left = append(left, dotfilesBashrcKey)
 	}
-	if len(left) > 0 || t.failed {
-		t.keepConfig = true
-	}
-	if !t.keepConfig {
+	if moveConfig && len(left) == 0 {
 		if err := t.backupConfigDir(); err != nil {
 			return err
 		}

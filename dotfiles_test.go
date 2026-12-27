@@ -582,3 +582,83 @@ func TestTakeoverKeepsGitConfigWithoutGit(t *testing.T) {
 		t.Error("dotfiles' git config not kept")
 	}
 }
+
+func TestHasManagedHeader(t *testing.T) {
+	for _, tc := range []struct {
+		body string
+		want bool
+	}{
+		{managedHeader + "x\n", true},
+		{"#!/bin/sh\n" + managedHeader + "x\n", true},
+		{"#!/bin/sh", false},
+		{"x\n" + managedHeader, false},
+		{"#!/bin/sh\n" + dotfilesManagedHeader, false},
+	} {
+		if got := hasManagedHeader([]byte(tc.body), managedHeader); got != tc.want {
+			t.Errorf("%q: %v", tc.body, got)
+		}
+	}
+}
+
+// Hooks have their header below the #! line. dotfiles' backup of
+// shellenv's hook is dropped, not kept as the user's original.
+func TestTakeoverDropsShellenvHookBackup(t *testing.T) {
+	noMise(t)
+	home := t.TempDir()
+	cacheDir := cacheDirFor(home)
+	key := "templates/git/hooks/pre-commit"
+	dotfilesHome(t, home, map[string]string{key: "#!/bin/sh\n" + dotfilesManagedHeader + "dotfiles\n"})
+	hook := dotfilesDest(home, key)
+	ours, err := renderConfig(Config{Source: key}, TemplateData{Home: home})
+	if err != nil || !strings.HasPrefix(string(ours), "#!") {
+		t.Fatalf("shellenv's hook: %q, %v", ours, err)
+	}
+	bak := backupPath(dotfilesCacheDir(home), hook)
+	mustWrite(t, bak, string(ours))
+	tk := newTakeover(home, cacheDir, "apply")
+	if err := tk.takeFiles(managedConfigs(home, UserConfig{})); err != nil {
+		t.Fatal(err)
+	}
+	if exists(bak) || exists(backupPath(cacheDir, hook)) {
+		t.Error("shellenv's hook was kept as a backup")
+	}
+}
+
+// A dotfiles hook the user edited is saved aside, not adopted.
+func TestEditedDotfilesHookNotAdopted(t *testing.T) {
+	home := t.TempDir()
+	cacheDir := cacheDirFor(home)
+	c := Config{Source: "templates/git/hooks/pre-commit", Destination: filepath.Join(home, ".config", "git", "hooks", "pre-commit"), Mode: 0755}
+	mustWrite(t, c.Destination, "#!/bin/sh\n"+dotfilesManagedHeader+"\n# edited\n")
+	if err := processConfig(c, TemplateData{Home: home}, cacheDir, "apply", false); err != nil {
+		t.Fatal(err)
+	}
+	if exists(backupPath(cacheDir, c.Destination)) {
+		t.Error("adopted as the user's original")
+	}
+	matches, _ := filepath.Glob(backupPath(cacheDir, c.Destination) + ".*")
+	if len(matches) != 1 || !strings.Contains(readFile(t, matches[0]), "# edited") {
+		t.Errorf("not saved aside: %v", matches)
+	}
+}
+
+// When mise can't list its tools, it is unknown whether mise installed
+// dotfiles: no warning about a missing program.
+func TestDotfilesProgramsUnknown(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell script as mise")
+	}
+	dir := t.TempDir()
+	mustWrite(t, filepath.Join(dir, "mise"), "#!/bin/sh\nexit 1\n")
+	if err := os.Chmod(filepath.Join(dir, "mise"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if _, ok := findDotfilesProgramsOK(t.TempDir()); ok {
+		t.Error("ok although mise failed")
+	}
+	noMise(t)
+	if _, ok := findDotfilesProgramsOK(t.TempDir()); !ok {
+		t.Error("not ok although mise answered")
+	}
+}

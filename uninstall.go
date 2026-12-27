@@ -93,7 +93,7 @@ func uninstallFile(c Config, cacheDir string) error {
 			switch {
 			case cacheErr == nil:
 				fmt.Printf("   kept %s (edited by hand)\n", tildePath(dest))
-			case bytes.HasPrefix(current, []byte(managedHeader)):
+			case hasManagedHeader(current, managedHeader):
 				fmt.Printf("   kept %s (from another shellenv version; remove it by hand)\n", tildePath(dest))
 			}
 			return nil

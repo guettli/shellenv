@@ -297,6 +297,10 @@ func homebrewInstalled() bool {
 
 func installHint(pkg string) string {
 	if runtime.GOOS == "darwin" {
+		if pkg == "meld" {
+			// Meld for macOS is a cask; there is no formula.
+			return withHomebrew("brew install --cask meld")
+		}
 		return withHomebrew("brew install " + pkg)
 	}
 	if runtime.GOOS == "windows" {

@@ -24,6 +24,12 @@ mise exec -- shellenv apply
 `shellenv update` updates shellenv with mise when mise installed it, otherwise it downloads the
 release.
 
+## macOS
+
+The command above works on macOS. macOS starts zsh and ships bash 3.2: shellenv sets up bash and
+tells you how to switch (`chsh`). A current bash and bash-completion come from Homebrew, see
+[Setup](https://guettli.github.io/shellenv/setup/#macos).
+
 ## Windows
 
 On Windows, use WSL and the command above, or native Windows: Git Bash or
@@ -55,7 +61,7 @@ mise exec -- shellenv apply
 
 Git Bash and MSYS2 terminals start login shells, so `apply` also creates a `~/.bash_profile`
 that loads `~/.bashrc` (if you have none). tmux is not installed on Windows: it has no Windows
-build.
+build. WSL or native? See [Setup](https://guettli.github.io/shellenv/setup/#windows).
 
 You get [Starship](https://starship.rs/) (prompt), [Atuin](https://atuin.sh/) (Ctrl-R),
 [fzf](https://github.com/junegunn/fzf), [ripgrep](https://github.com/BurntSushi/ripgrep),
@@ -88,6 +94,7 @@ from [`templates/profiles`](templates/profiles)). See the
 ## Coming from dotfiles?
 
 shellenv is the successor of [guettli/dotfiles](https://github.com/guettli/dotfiles).
+Since dotfiles v0.1.33, `dotfiles apply` and `dotfiles update` switch to shellenv automatically.
 `shellenv apply` takes over a dotfiles setup: your config, your `~/.bashrc` and your local
 files. It removes dotfiles itself. See the
 [reference](https://guettli.github.io/shellenv/reference/#coming-from-dotfiles).

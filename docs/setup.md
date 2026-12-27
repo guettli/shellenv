@@ -91,8 +91,7 @@ dual boot.
 
 1. Install WSL with Ubuntu: [Microsoft's guide](https://learn.microsoft.com/windows/wsl/install).
    It is one command in an admin terminal: `wsl --install`. It installs the current Ubuntu
-   LTS. It needs admin rights and virtualization in the BIOS. On a company laptop, you may
-   need a ticket to IT.
+   LTS. On a company laptop, you may need a ticket to IT.
 2. Use [Windows Terminal](https://learn.microsoft.com/windows/terminal/). It has a tab for
    Ubuntu.
 3. Install [VS Code](https://code.visualstudio.com/) on Windows, with the
@@ -172,7 +171,7 @@ Your home directory (`~`, `$HOME`) is your Windows home: `C:\Users\<you>`, in ba
 
 ### MSYS2: PATH and HOME { #msys2 }
 
-MSYS2 ignores the Windows `PATH` by default, so it does not find the programs winget
+MSYS2 ignores most of the Windows `PATH` by default, so it does not find the programs winget
 installed. And its HOME is `/home/<you>` (`C:\msys64\home\<you>`), but Windows programs like
 mise and VS Code use `C:\Users\<you>`. Run this in an MSYS2 terminal to fix both:
 
@@ -241,9 +240,9 @@ system instead: install them with `apt` (Linux, as
 
 | Program | What for | Install |
 | --- | --- | --- |
-| [CopyQ](https://hluk.github.io/CopyQ/) | Clipboard history: everything you copied, searchable. On WSL, install it on Windows: it sees the clipboard shared with Linux | `sudo apt install copyq`, macOS: `brew install --cask copyq`, Windows: `winget install hluk.CopyQ` |
+| [CopyQ](https://hluk.github.io/CopyQ/) | Clipboard history: everything you copied, searchable. On WSL, install it on Windows: it sees the clipboard shared with Linux | `sudo apt install copyq`, macOS: see [CopyQ](https://hluk.github.io/CopyQ/), Windows: `winget install hluk.CopyQ` |
 | git, curl | The installer needs them. Often already there | `sudo apt install git curl`, macOS: with Homebrew, Windows: `winget install Git.Git` |
 | bash-completion | Tab completion for more commands | `sudo apt install bash-completion`, macOS: see [above](#macos), MSYS2: `pacman -S bash-completion`, Git Bash: completes git commands out of the box |
-| [Meld](https://meldmerge.org/) | Compare files and directories, `git difftool`, see [Git](git.md#meld) | `sudo apt install meld`, Windows: `winget install Meld.Meld`, macOS: see [meldmerge.org](https://meldmerge.org/) |
+| [Meld](https://meldmerge.org/) | Compare files and directories, `git difftool`, see [Git](git.md#meld) | `sudo apt install meld`, Windows: `winget install Meld.Meld`, macOS: `brew install --cask meld` |
 
 See the linked guides for more, or ask your favorite AI tool.

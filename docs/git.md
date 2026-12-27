@@ -86,7 +86,8 @@ git config --global user.email anna@example.com
 [Meld](https://meldmerge.org/) compares files and directories. It shows two or three versions
 side by side, and you copy changes from one side to the other with one click. On Ubuntu, also
 in WSL, install it with `sudo apt install meld`. In WSL on Windows 11, Linux GUI apps like meld
-open in their own window.
+open in their own window. On native Windows: `winget install Meld.Meld`. For macOS, see
+[meldmerge.org](https://meldmerge.org/).
 
 *Meld is my preferred diff tool. — Thomas, author of shellenv*
 

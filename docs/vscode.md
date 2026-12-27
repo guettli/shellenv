@@ -12,7 +12,8 @@ window.
 
 The best part is the built-in terminal (Ctrl-\` or menu **Terminal**, **New Terminal**): your
 shell, right next to your files. On Windows, it is a Linux shell once VS Code is
-[connected to WSL](setup.md#windows-wsl).
+[connected to WSL](setup.md#windows-wsl), or [Git Bash](setup.md#windows-native) if you made it
+the default terminal.
 
 When a command prints a file name with a line number, Ctrl-click it (Cmd-click on macOS), and
 VS Code opens the file at that line:

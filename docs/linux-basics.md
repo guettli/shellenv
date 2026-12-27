@@ -24,7 +24,8 @@ cd               # back to your home directory (~)
 
 Coming from Windows? Paths use `/`, not `\`. There are no drive letters: everything starts at
 `/`, and your files are in your home directory `~`. Names are case-sensitive: `Notes.txt` and
-`notes.txt` are two files.
+`notes.txt` are two files. In Git Bash and MSYS2, drive `C:` is `/c/`, and names are not
+case-sensitive: these use the Windows file system.
 
 **Tab** completes names. **Ctrl-R** searches the commands you typed before.
 
@@ -39,7 +40,7 @@ Coming from Windows? Paths use `/`, not `\`. There are no drive letters: everyth
 !!! warning "Ctrl-C does not copy"
     In the terminal, **Ctrl-C stops the running command**. To copy and paste, use
     **Ctrl-Shift-C** and **Ctrl-Shift-V** (in Windows Terminal, Ctrl-C copies too, but only
-    while text is selected).
+    while text is selected). On macOS, Cmd-C and Cmd-V copy and paste.
 
 ## Files
 
@@ -57,8 +58,9 @@ rm old/a.txt         # delete. There is no recycle bin.
 inside the terminal, see [micro](additional-tools.md#micro).
 
 !!! shellenv "With shellenv"
-    - `toClipboard` and `fromClipboard` connect the shell with the clipboard (on WSL, the
-      Windows clipboard): `rg -l TODO | toClipboard`, then paste the list into a mail or chat.
+    - `toClipboard` and `fromClipboard` connect the shell with the clipboard (on WSL, Git Bash
+      and MSYS2, the Windows clipboard): `rg -l TODO | toClipboard`, then paste the list into a
+      mail or chat.
       On a Linux desktop they need `wl-clipboard` or `xclip`; `shellenv doctor` tells you.
 
 ## Permissions and sudo

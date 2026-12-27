@@ -13,9 +13,8 @@ merging.
 ## Who it is for
 
 Datacenter ops colleagues who know only Windows. shellenv gets them to the command line, git,
-automation and CI/CD, through VS Code and WSL or native Windows. Until the merge below is done,
-guettli/dotfiles is Thomas's own setup and shellenv the fork for colleagues. Both change
-`~/.bashrc` and manage `~/.config/git/config`, so only one may run on a machine.
+automation and CI/CD, through VS Code and WSL or native Windows. Since the merge below,
+shellenv is also Thomas's own setup (profile `guettli`); guettli/dotfiles only forwards to it.
 
 ## Docs style
 
@@ -55,8 +54,7 @@ Do not add, and do not mention:
 ## Decisions
 
 - **Setup:** VS Code first, then Linux, macOS or Windows. Recommend the latest Ubuntu LTS.
-  Until the merge below is done, WSL is the only Windows path. After it, WSL and native
-  Windows (Git Bash, MSYS2) are equal in the code and the docs.
+  WSL and native Windows (Git Bash, MSYS2) are equal in the code and the docs.
 - **No config file needed:** `apply` asks for the git name and email if they are unset and
   stores them in `~/.gitconfig`. The optional `~/.config/shellenv/config.toml` holds only
   `profile` and `[[orgs]]` (`url`, `email`); other keys are an error (no `name`,
@@ -181,7 +179,9 @@ One pull request after the other, each reviewed, CI green, squash-merged:
      shellenv and deploys `~/.config/shellenv/config.toml` instead of the dotfiles one
      (otherwise each run imports and deletes it, and the next deploy puts it back).
    - Then archive dotfiles.
-8. Docs: Setup for macOS and native Windows.
+   - Done: dotfiles v0.1.33 released 2026-12-27. The fleet switched with gitops#1419 (seats run
+     bash, a `shellenv-apply` timer). Archiving dotfiles is up to Thomas.
+8. Docs: Setup for macOS and native Windows. Done.
 
 ## Workflow
 

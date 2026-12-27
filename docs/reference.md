@@ -70,9 +70,11 @@ Remove an org or the profile from the file, and the next `apply` removes its fil
 
 ## Coming from dotfiles?
 
-shellenv is the successor of [guettli/dotfiles](https://github.com/guettli/dotfiles). Install
-shellenv, then run `shellenv diff` to see what changes, and `shellenv apply` to do it. `apply`
-takes over your dotfiles setup:
+shellenv is the successor of [guettli/dotfiles](https://github.com/guettli/dotfiles). Since
+dotfiles v0.1.33, `dotfiles apply` and `dotfiles update` switch to shellenv automatically: they
+install shellenv with mise and run `shellenv apply`. Or do it yourself: install shellenv, run
+`shellenv diff` to see what changes, and `shellenv apply` to do it. `apply` takes over your
+dotfiles setup:
 
 - `profile` and `[[orgs]]` of `~/.config/dotfiles/config.toml` go to
   `~/.config/shellenv/config.toml`, if you don't have one yet.

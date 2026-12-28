@@ -54,7 +54,9 @@ Do not add, and do not mention:
 ## Decisions
 
 - **Setup:** VS Code first, then Linux, macOS or Windows. Recommend the latest Ubuntu LTS.
-  WSL and native Windows (Git Bash, MSYS2) are equal in the code and the docs.
+  WSL and native Windows (Git Bash, MSYS2) are equal in the code and the docs. On macOS the
+  docs say: install Homebrew's bash. Don't offer staying with bash 3.2 (decided 2026-12-28).
+  The code keeps working on bash 3.2.
 - **No config file needed:** `apply` asks for the git name and email if they are unset and
   stores them in `~/.gitconfig`. The optional `~/.config/shellenv/config.toml` holds only
   `profile` and `[[orgs]]` (`url`, `email`); other keys are an error (no `name`,

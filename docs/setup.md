@@ -40,8 +40,9 @@ machine. It is what most guides and colleagues use.
     echo "$(brew --prefix)/bin/bash" | sudo tee -a /etc/shells
     ```
 
-5. Open a terminal and [install shellenv](#install).
-6. Make bash your login shell: macOS starts zsh in a new terminal. With Homebrew's bash on an
+5. Install the [OS packages](os-packages.md).
+6. Open a terminal and [install shellenv](#install).
+7. Make bash your login shell: macOS starts zsh in a new terminal. With Homebrew's bash on an
    Apple Silicon Mac, that is `chsh -s /opt/homebrew/bin/bash` (Intel: `/usr/local/bin/bash`).
    Then open a new terminal.
 
@@ -143,7 +144,8 @@ Unix tools. Both run bash, not PowerShell or cmd.
    *Git Bash*.
 3. MSYS2 only: install it with `winget install MSYS2.MSYS2`, open the *MSYS2 UCRT64* terminal,
    and run the two commands [below](#msys2).
-4. Open a new Git Bash (or MSYS2 UCRT64) terminal from the Start menu, so it sees the new
+4. Install the [OS packages](os-packages.md).
+5. Open a new Git Bash (or MSYS2 UCRT64) terminal from the Start menu, so it sees the new
    programs. Then [install shellenv](#install-windows).
 
 Git Bash and MSYS2 terminals start bash as a *login shell*. It reads `~/.bash_profile`, not

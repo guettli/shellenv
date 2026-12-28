@@ -20,7 +20,7 @@ machine. It is what most guides and colleagues use.
 
 1. Install [VS Code](https://code.visualstudio.com/docs/setup/linux) the way your distribution
    recommends.
-2. Install the [OS packages](#os-packages) below.
+2. Install the [OS packages](os-packages.md).
 3. Open a terminal and [install shellenv](#install).
 
 ## macOS
@@ -94,7 +94,7 @@ dual boot.
    [WSL extension](https://code.visualstudio.com/docs/remote/wsl). Install the other extensions
    (see [VS Code](vscode.md#extensions)) from a VS Code window that is connected to WSL, so
    they run in Linux.
-4. Open the Ubuntu tab and install the [OS packages](#os-packages) below.
+4. Open the Ubuntu tab and install the [OS packages](os-packages.md).
 5. [Install shellenv](#install).
 
 !!! warning "Work in the Linux file system"
@@ -226,19 +226,3 @@ mise exec -- shellenv apply
 
 Then open a new terminal and run `shellenv tips` and `shellenv doctor`, as above. shellenv sets
 up bash: in PowerShell or cmd, you see none of it.
-
-## Installed by the OS, not by mise { #os-packages }
-
-mise installs command line tools in your home directory. Some programs belong to the operating
-system instead: install them with `apt` (Linux, as
-[root via sudo](linux-basics.md#permissions-and-sudo)), `brew` (macOS), `winget` (Windows) or
-`pacman` (MSYS2).
-
-| Program | What for | Install |
-| --- | --- | --- |
-| [CopyQ](https://hluk.github.io/CopyQ/) | Clipboard history: everything you copied, searchable. On WSL, install it on Windows: it sees the clipboard shared with Linux | `sudo apt install copyq`, macOS: see [CopyQ](https://hluk.github.io/CopyQ/), Windows: `winget install hluk.CopyQ` |
-| git, curl | The installer needs them. Often already there | `sudo apt install git curl`, macOS: with Homebrew, Windows: `winget install Git.Git` |
-| bash-completion | Tab completion for more commands | `sudo apt install bash-completion`, macOS: see [above](#macos), MSYS2: `pacman -S bash-completion`, Git Bash: completes git commands out of the box |
-| [Meld](https://meldmerge.org/) | Compare files and directories, `git difftool`, see [Git](git.md#meld) | `sudo apt install meld`, Windows: `winget install Meld.Meld`, macOS: `brew install --cask meld` |
-
-See the linked guides for more, or ask your favorite AI tool.

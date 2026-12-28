@@ -12,6 +12,7 @@ nav:
   - Start: index.md
   - VS Code: vscode.md
   - Setup: setup.md
+  - OS packages: os-packages.md
   - Linux basics: linux-basics.md
   - ssh: ssh.md
   - The prompt: prompt.md

@@ -17,7 +17,7 @@ Tools live on three levels:
 
 | Level | Install with | For |
 | --- | --- | --- |
-| **Root** | `sudo apt install`, on macOS `brew`, on Windows `winget` | the OS and its programs, for all users, see [OS packages](setup.md#os-packages) |
+| **Root** | `sudo apt install`, on macOS `brew`, on Windows `winget` | the OS and its programs, for all users, see [OS packages](os-packages.md) |
 | **Home** | `mise use -g` | tools you want everywhere, in your home directory, see [below](#tools-for-you) |
 | **Project** | `mise use` | the exact versions this git repository needs, see [below](#tools-per-project) |
 

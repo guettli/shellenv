@@ -52,11 +52,7 @@ The macOS Terminal starts bash as a *login shell*. A login shell reads `~/.bash_
 [ -f ~/.bashrc ] && . ~/.bashrc
 ```
 
-Prefer to stay with bash 3.2? Then install `bash-completion` instead of `bash-completion@2`:
-version 2 needs bash 4.2 or newer.
-
 !!! shellenv "With shellenv"
-    - shellenv works with bash 3.2, too.
     - At the end, the installer tells you the `chsh` command, with a bash listed in
       `/etc/shells`: Homebrew's, if you did step 4, else `/bin/bash`.
     - If you have none of `~/.bash_profile`, `~/.bash_login` and `~/.profile`, shellenv creates
